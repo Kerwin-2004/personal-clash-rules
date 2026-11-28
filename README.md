@@ -29,6 +29,15 @@ https://raw.githubusercontent.com/Kerwin-2004/personal-clash-rules/main/config/C
 
 在转换器的 `url=` 参数中填写自己的订阅链接。生成的 INI 是规则模板，不能直接作为 Clash 节点订阅使用。私人订阅及转换后的节点配置请仅在本地或可信的私有环境中保存。
 
+## Clash Verge Rev：可选 Mihomo DNS 扩展
+
+1. 用上面的 INI 转换订阅，确认存在 `🚀 手动选择` 与 `♻️ 自动选择` 两组。把 [`config/mihomo-verge.js`](config/mihomo-verge.js) 粘贴到**该订阅**的扩展脚本，不要直接导入为订阅，也不要与另一套完整覆写脚本叠加。
+2. 关闭该订阅的客户端 DNS 覆写，否则 GUI 可能覆盖脚本。脚本不修改订阅节点、规则顺序、监听代理端口或 TUN 开关。DNS 只监听 `127.0.0.1:1053`，请勿开启局域网共享，除非确有需要。
+3. 海外默认 DNS 通过 `🚀 手动选择` 使用 DoH，两个节点组为空时回退到 `REJECT`。国内 GeoSite 白名单并行使用阿里与 Cloudflare 直连 DoH；局域网名字仍用系统解析。节点和直连节点提供器另有引导解析，避免启动时循环依赖。依赖私有解析的节点提供器需要保留相应的节点 DNS 或 hosts。
+4. 仅开系统代理不会接管所有 Windows 流量。如需接管支持范围内的系统 DNS，在 GUI 启用 TUN、严格路由以及 TCP/UDP 53 劫持，然后重新测试。应用自带 DoH、局域网 DNS 以及绕过代理的流量不应视为已覆盖。
+
+已用 Clash Verge Rev 2.5.10 / Mihomo 1.19.33 验证。DNS 扩展和 INI 分开维护，定时同步不会覆盖扩展。扩展依赖 Mihomo 的 `private`、`cn`、`apple-cn`、`microsoft@cn` 与 `connectivity-check` GeoSite 分类。
+
 ## 自动更新
 
 [Sync upstream Clash rules](https://github.com/Kerwin-2004/personal-clash-rules/actions/workflows/update-rules.yml) 在以下情况运行：
@@ -44,6 +53,7 @@ https://raw.githubusercontent.com/Kerwin-2004/personal-clash-rules/main/config/C
 | 路径 | 用途 |
 | --- | --- |
 | `config/Custom_Clash.ini` | Actions 生成的配置 |
+| `config/mihomo-verge.js` | 可选的 Clash Verge Rev 订阅 DNS 扩展 |
 | `scripts/update_rules.py` | 下载、转换和校验上游模板 |
 | `custom/rules_prepend.txt` | 单列 AI 分组的 GeoSite 规则，插在国外 AI 聚合之前 |
 | `custom/groups_extra.txt` | 新增 Claude、Gemini 策略组 |
