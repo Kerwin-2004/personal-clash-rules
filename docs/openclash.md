@@ -30,6 +30,10 @@
 
 检查 `mtalk.google.com` 是否命中 `📢 谷歌FCM`，`clientservices.googleapis.com` 是否命中 `🇬 谷歌服务`；ChatGPT、Claude、Gemini 则命中各自的组。如果仍命中 `Custom_Proxy_Domain`，先检查是否更新了转换结果。如果命中更早的本地规则，要在 OpenClash 本地自定义规则中修改，仓库 INI 无法覆盖插件另行前置的规则。
 
+Steam 商店直连超时而代理可用时，将 `🎮 Steam` 选择为 `🚀 手动选择`。本模板已把它设为新配置默认选项；国内下载仍由前置的 Steam CDN/游戏下载规则直连。不要把全部游戏和下载流量一起切到代理。
+
+连通性测试应区分服务响应与网络故障。未携带认证的 OpenAI `/v1/models` 返回 401、Anthropic `/v1/messages` 的 GET 返回 405，均说明请求已到服务，不能当作 DNS 或节点失败；Claude 网页的 Cloudflare 挑战仍需在正常浏览器中验证。节点延迟测试可用不代表登录或地区限制已经通过。
+
 已有 `DOMAIN-SUFFIX,openrouter.ai,DIRECT` 等本地例外会优先直连。如希望所有国外 AI 使用独立代理，应删除该例外或改为 `🤖 国外AI服务`。不要把私人主机 IP、节点凭据或订阅令牌提交进公开仓库。
 
 ## 订阅与连通性故障

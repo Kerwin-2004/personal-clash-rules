@@ -7,3 +7,4 @@
 custom_proxy_group=🌍 国外域名`select`[]🚀 手动选择`[]🎯 全球直连`[]♻️ 自动选择`.*
 custom_proxy_group=🔀 非标端口`select`[]🐟 漏网之鱼`[]🎯 全球直连
 custom_proxy_group=🐟 漏网之鱼`select`[]🚀 手动选择`[]🎯 全球直连`[]♻️ 自动选择`.*
+custom_proxy_group=🎮 Steam`select`[]🚀 手动选择`[]🎯 全球直连`[]♻️ 自动选择`.*
