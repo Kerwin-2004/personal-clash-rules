@@ -13,6 +13,7 @@
 - **Telegram 单列**：`💬 Telegram` 组位于 `💬 即时通讯` 之前，可单独切换出口；后者继续覆盖 WhatsApp、Line 等。
 - **流媒体合并**：奈飞、迪士尼、HBO、PrimeVideo、AppleTV+、Spotify 合并为 `🎥 流媒体` 组，规则位于 `🍎 苹果服务` 之前（`apple` 分类含 `apple-tvplus`）。YouTube、TikTok、Emby、Bahamut 保持独立。
 - **Google 学术归入谷歌服务**：在 `📚 学术资源` 之前插入 `GEOSITE,google-scholar`，Google 学术走 `🇬 谷歌服务`；其余学术域名仍由 `📚 学术资源`（Google Scholar 以外的 IEEE、ACM、出版平台等）处理。
+- **专用分组优先**：上游 `Custom_Proxy_Domain` 与 `Custom_Proxy_Classical_IP` 代理补充移至专用服务 GeoSite 规则之后、GFW 兜底之前，避免 Google FCM 等服务提前落到手动选择组。原有直连补充保持优先。
 - **真实节点选择**：删除国家/地区、`🌐 其他地区`、`🐢 低倍率节点` 和 `🏠 家宽节点` 策略组及其入口；常规选择组通过 `.*` 展开订阅中的真实节点，其余策略选项的相对顺序遵循上游。
 - **Bing 归入微软服务**：删除上游 `🤖 Copilot` 组与规则，`bing` 由 `Ⓜ️ 微软服务` 接管。
 - **上游规则同步**：其他服务的分流规则和远程规则地址沿用 Full 模板，每次更新重新应用个人设置。
@@ -28,6 +29,12 @@ https://raw.githubusercontent.com/Kerwin-2004/personal-clash-rules/main/config/C
 ```
 
 在转换器的 `url=` 参数中填写自己的订阅链接。生成的 INI 是规则模板，不能直接作为 Clash 节点订阅使用。私人订阅及转换后的节点配置请仅在本地或可信的私有环境中保存。
+
+## OpenClash：DNS 持久覆写与旁路由检查
+
+[`config/openclash_custom_overwrite.sh`](config/openclash_custom_overwrite.sh) 是 OpenClash 的最终配置覆写钩子，适用于本仓库模板。使用方法与检查步骤见 [OpenClash DNS 与分流检查](docs/openclash.md)。它让海外默认 DNS 经 `🚀 手动选择` 使用 DoH，国内域名使用直连 DoH，并移除旧的 DNS fallback；保留 OpenClash 生成的监听端口、Fake-IP 排除项、节点解析策略与 IPv6 设置。
+
+INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网段主路由。更新订阅后还需安装/合并这个钩子并检查客户端网络设置。已有同名钩子应先备份并合并；最终覆写的 DNS 策略优先于插件页面显示的 DNS 开关。私有域名的自定义 nameserver-policy 如有需要也须合并。
 
 ## Clash Verge Rev：可选 Mihomo DNS 扩展
 
@@ -54,6 +61,8 @@ https://raw.githubusercontent.com/Kerwin-2004/personal-clash-rules/main/config/C
 | --- | --- |
 | `config/Custom_Clash.ini` | Actions 生成的配置 |
 | `config/mihomo-verge.js` | 可选的 Clash Verge Rev 订阅 DNS 扩展 |
+| `config/openclash_custom_overwrite.sh` | 可选的 OpenClash 最终 DNS 覆写钩子 |
+| `docs/openclash.md` | 旁路由 DNS 绕过、分流与订阅故障检查 |
 | `scripts/update_rules.py` | 下载、转换和校验上游模板 |
 | `custom/rules_prepend.txt` | 单列 AI 分组的 GeoSite 规则，插在国外 AI 聚合之前 |
 | `custom/groups_extra.txt` | 新增 Claude、Gemini 策略组 |

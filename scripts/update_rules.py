@@ -25,6 +25,7 @@ AI_ANCHOR = "ruleset=🤖 国外AI服务,[]GEOSITE,category-ai-!cn"
 DOMESTIC_AI = "ruleset=🤖 国内AI服务,[]GEOSITE,category-ai-cn"
 ACADEMIC_RULE = "ruleset=📚 学术资源,[]GEOSITE,category-scholar-!cn"
 GOOGLE_SERVICE_RULE = "ruleset=🇬 谷歌服务,[]GEOSITE,google-scholar"
+GFW_ANCHOR = "ruleset=🚀 手动选择,[]GEOSITE,gfw"
 
 # --- 个人化改写：位置敏感的上游规则/分组（全部只引用上游已有 GeoSite） ---
 # Telegram 单列：category-communication 聚合本身包含 telegram，必须在其之前匹配。
@@ -178,6 +179,16 @@ def build(source: str) -> str:
     trailing_rules = load_custom("rules_append.txt", "ruleset=")
     overrides = load_custom("groups_override.txt", "custom_proxy_group=")
     extras = load_custom("groups_extra.txt", "custom_proxy_group=")
+
+    # Generic proxy supplements must not swallow dedicated service policies
+    # (e.g. mtalk.google.com -> Google FCM, not the manual default node).
+    proxy_rules = [line for line in lines if line.startswith("ruleset=") and
+                   re.search(r"/Custom_Proxy_(Domain\.mrs|Classical_IP\.yaml),", line)]
+    if len(proxy_rules) != 2:
+        raise RuntimeError("上游通用代理补充规则缺失或重复")
+    lines = [line for line in lines if line not in proxy_rules and line != ";本项目收录的代理规则"]
+    idx = index_unique(lines, GFW_ANCHOR)
+    lines[idx:idx] = [";通用代理补充在专用服务规则之后匹配，避免覆盖独立分组", *proxy_rules]
 
     # Accept both the legacy shared Telegram policy and the dedicated upstream
     # policy. Match the rule payload so a display-name change cannot break sync.
