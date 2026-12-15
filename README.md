@@ -11,7 +11,10 @@
 - **默认出口**：`🌍 国外域名` 和 `🐟 漏网之鱼` 默认选择 `🚀 手动选择`，`🔀 非标端口` 默认选择 `🐟 漏网之鱼`。这些设置由 `custom/groups_override.txt` 持续覆盖；客户端已记住的历史选择需要在客户端手动切换。
 - **Steam 商店代理**：`🎮 Steam` 默认选择 `🚀 手动选择`，避免商店直连不可用；靠前的国内游戏、Steam CDN 和游戏下载直连规则保持生效。已有客户端需检查已记住的组选择。
 - **国内 AI 直连**：使用 `GEOSITE,category-ai-cn`，不显示国内 AI 策略组。
-- **Telegram 单列**：`💬 Telegram` 组位于 `💬 即时通讯` 之前，可单独切换出口；后者继续覆盖 WhatsApp、Line 等。
+- **即时通讯**　Zoom、Talkatone、WhatsApp、Line 共用 `💬 即时通讯`。Telegram 和 Discord 保持独立。Talkatone 在国外 AI 之后匹配，避免把两类都收录的 `cohere.com` 分到通讯组。
+- **Muse AI**　[Meta Muse](https://muse.ai/) 的 `muse.ai` 及其子域名明确走 `🤖 国外AI服务`，优先于社交媒体。其他 [Meta AI 域名](https://github.com/v2fly/domain-list-community/blob/master/data/meta-ai) 由 `category-ai-!cn` 覆盖。
+- **容器和开发者服务**　`🚀 GitHub` 优先匹配，包括 `ghcr.io`。其余 `category-container` 和 [`category-dev`](https://github.com/v2fly/domain-list-community/blob/master/data/category-dev) 走 `🌍 国外域名`，包括 Docker Hub、Quay、GitLab 和 PyPI。`category-dev` 已包含 `docker`。
+- **哔哩哔哩港澳台**　`📺 哔哩哔哩港澳台` 默认选择 `🎯 全球直连`。观看时在组内选择对应地区的实际节点。规则覆盖 [`bilibili@!cn`](https://github.com/v2fly/domain-list-community/blob/master/data/bilibili) 以及网页和 App 共用的播放接口，优先于上游对 `akamaized.net` 的直连规则。所选节点也会影响使用相同接口的普通请求和部分国际站域名。首页、直播页和常规视频 CDN 沿用原分流。
 - **流媒体合并**：奈飞、迪士尼、HBO、PrimeVideo、AppleTV+、Spotify 合并为 `🎥 流媒体` 组，规则位于 `🍎 苹果服务` 之前（`apple` 分类含 `apple-tvplus`）。YouTube、TikTok、Emby、Bahamut 保持独立。
 - **Google 学术归入谷歌服务**：在 `📚 学术资源` 之前插入 `GEOSITE,google-scholar`，Google 学术走 `🇬 谷歌服务`；其余学术域名仍由 `📚 学术资源`（Google Scholar 以外的 IEEE、ACM、出版平台等）处理。
 - **专用分组优先**：上游 `Custom_Proxy_Domain` 与 `Custom_Proxy_Classical_IP` 代理补充移至专用服务 GeoSite 规则之后、GFW 兜底之前，避免 Google FCM 等服务提前落到手动选择组。原有直连补充保持优先。
@@ -19,7 +22,7 @@
 - **Bing 归入微软服务**：删除上游 `🤖 Copilot` 组与规则，`bing` 由 `Ⓜ️ 微软服务` 接管。
 - **上游规则同步**：其他服务的分流规则和远程规则地址沿用 Full 模板，每次更新重新应用个人设置。
 
-规则只引用已有 GeoSite 分类，不维护自有域名清单。`anthropic`、`google-deepmind`、`openai` 等分类同时属于 `category-ai-!cn`，因此单列规则必须位于该聚合规则之前；NotebookLM 按 `google-deepmind` 分类进入 Gemini 组。
+`anthropic`、`google-deepmind`、`openai` 等分类同时属于 `category-ai-!cn`，因此单列规则必须位于该聚合规则之前。NotebookLM 按 `google-deepmind` 分类进入 Gemini 组。
 
 ## 使用
 
@@ -77,7 +80,7 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 `custom/groups_extra.txt` 用于调整新增 AI 组的默认选项与顺序。`custom/rules_prepend.txt` 只放需要单列的 AI GeoSite 分类。个人设置在每次同步时重新应用。已取消的分组（国家/地区组、`🏠 家宽节点`、`🤖 Copilot`，以及已并入 `🎥 流媒体` 的上游影音组）不可覆盖。
 
-Telegram 单列、流媒体合并、Google 学术归入谷歌服务等位置敏感的改写由 `scripts/update_rules.py` 完成，不在 `custom/` 文件中维护。
+哔哩哔哩港澳台、Muse AI、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板已用满 64 条。
 
 本地生成：
 
@@ -93,7 +96,7 @@ python3 scripts/update_rules.py --source-file upstream-full.ini --check
 
 ## 使用条件
 
-转换器和客户端的 GeoSite 数据包需要包含引用的分类。真实节点由订阅转换器展开。实际连接、DNS 与流量接管效果取决于订阅、转换器和客户端配置。
+转换器和客户端的 GeoSite 数据包需要包含引用的分类。B 站接口规则需要转换器保留 [Mihomo 的 DOMAIN-REGEX](https://wiki.metacubex.one/config/rules/#domain-regex)。域名分流无法区分同一接口下的不同视频或地区版权。真实节点由订阅转换器展开。
 
 ## 来源与许可
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Sync Aethersailor's Full SubConverter template while keeping personal group choices.
 
-Only existing upstream/v2fly GEOSITE categories are used. No custom domain
-lists, subscription links or credentials are stored by this project.
+Use upstream GeoSite categories with targeted Bilibili and Muse rules.
+No subscription links or credentials are stored by this project.
 Requires Python 3.9+, standard library only.
 """
 from __future__ import annotations
@@ -27,7 +27,20 @@ ACADEMIC_RULE = "ruleset=📚 学术资源,[]GEOSITE,category-scholar-!cn"
 GOOGLE_SERVICE_RULE = "ruleset=🇬 谷歌服务,[]GEOSITE,google-scholar"
 GFW_ANCHOR = "ruleset=🚀 手动选择,[]GEOSITE,gfw"
 
-# --- 个人化改写：位置敏感的上游规则/分组（全部只引用上游已有 GeoSite） ---
+# 港澳台番剧与普通视频共用部分接口，默认直连，按需切换节点。
+BILIBILI_GROUP = "📺 哔哩哔哩港澳台"
+BILIBILI_GROUP_DEF = (
+    f"custom_proxy_group={BILIBILI_GROUP}`select`"
+    "[]🎯 全球直连`[]🚀 手动选择`[]♻️ 自动选择`.*"
+)
+BILIBILI_RULES = (
+    f"ruleset={BILIBILI_GROUP},[]GEOSITE,bilibili@!cn",
+    f"ruleset={BILIBILI_GROUP},[]DOMAIN-REGEX,"
+    "^((api|app|bangumi)[.]bilibili[.]com|(app|grpc)[.]biliapi[.]net)$",
+)
+GITHUB_RULE = "ruleset=🚀 GitHub,[]GEOSITE,github"
+DEV_RULE = "ruleset=💻 开发者服务,[]GEOSITE,category-dev"
+
 # Telegram 单列：category-communication 聚合本身包含 telegram，必须在其之前匹配。
 TELEGRAM_GROUP = "💬 Telegram"
 COMMUNICATION_GROUP = "💬 即时通讯"
@@ -79,9 +92,14 @@ STREAMING_GEOIP_NEW = f"ruleset={STREAMING_GROUP},[]GEOIP,netflix,no-resolve"
 # bing 由 Ⓜ️ 微软服务 接管（上游 microsoft 分类包含 bing），删除 Copilot 组与规则。
 COPILOT_RULE = "ruleset=🤖 Copilot,[]GEOSITE,bing"
 
-# 删除的分组：国家/地区组、低倍率组、家宽组、Copilot 组，以及已并入流媒体的上游组。
+# 不再单列的上游策略组。
 # 注意：🎥 Netflix 不在其中，它被就地改写为「🎥 流媒体」以保留显示位置。
 REMOVED_GROUPS = {
+    "📞 Talkatone",
+    "📹 Zoom",
+    "📦 容器服务",
+    "💻 开发者服务",
+    "📺 哔哩哔哩海外",
     "🌐 其他地区",
     "🐢 低倍率节点",
     "🏠 家宽节点",
@@ -190,6 +208,37 @@ def build(source: str) -> str:
     idx = index_unique(lines, GFW_ANCHOR)
     lines[idx:idx] = [";通用代理补充在专用服务规则之后匹配，避免覆盖独立分组", *proxy_rules]
 
+    # 新旧模板中由下方个人规则接管的条目及说明。
+    lines = [line for line in lines if line not in {
+        "ruleset=📺 哔哩哔哩海外,[]GEOSITE,bilibili@!cn",
+        "ruleset=📦 容器服务,[]GEOSITE,docker",
+        "ruleset=📦 容器服务,[]GEOSITE,category-container",
+        ";Zoom 视频会议优先走代理，可在独立策略组切换直连",
+        ";国内 AI 服务默认直连，可按需切换代理；须位于 cn 兜底规则之前",
+        ";其余开发者服务包括 GitLab、软件仓库和开发工具等相关域名",
+        ";开发者服务包括 GitLab、Docker、软件仓库和开发工具等相关域名",
+    }]
+    # 上游直连补充覆盖整个 akamaized.net，须先匹配番剧 CDN。
+    idx = index_unique(lines, "ruleset=🎯 全球直连,[]GEOIP,private,no-resolve") + 1
+    lines[idx:idx] = [";哔哩哔哩港澳台与共用播放接口，默认直连", *BILIBILI_RULES]
+
+    # category-communication 未收录这两项。Talkatone 包含 cohere.com，让 AI 优先。
+    lines[index_unique(lines, "ruleset=📹 Zoom,[]GEOSITE,zoom")] = (
+        f"ruleset={COMMUNICATION_GROUP},[]GEOSITE,zoom"
+    )
+    lines.pop(index_unique(lines, "ruleset=📞 Talkatone,[]GEOSITE,talkatone"))
+    idx = index_unique(lines, AI_ANCHOR) + 1
+    lines.insert(idx, f"ruleset={COMMUNICATION_GROUP},[]GEOSITE,talkatone")
+
+    # ghcr.io 同时属于 GitHub 和容器分类。category-dev 已含完整的 docker 分类。
+    lines.pop(index_unique(lines, DEV_RULE))
+    idx = index_unique(lines, GITHUB_RULE) + 1
+    lines[idx:idx] = [
+        ";容器和开发者服务归入国外域名，GitHub 优先",
+        "ruleset=🌍 国外域名,[]GEOSITE,category-container",
+        "ruleset=🌍 国外域名,[]GEOSITE,category-dev",
+    ]
+
     # Accept both the legacy shared Telegram policy and the dedicated upstream
     # policy. Match the rule payload so a display-name change cannot break sync.
     telegram_ip = [line for line in lines if line.startswith("ruleset=")
@@ -227,9 +276,12 @@ def build(source: str) -> str:
     # Telegram 单列：category-communication 聚合本身包含 telegram，必须在聚合
     # 规则之前插入专用规则；同时把 GEOIP,telegram 也改指向 Telegram 组。
     idx = index_unique(lines, COMMUNICATION_RULE)
-    lines[idx:idx] = [
+    lines[idx:idx + 1] = [
         ";Telegram 单列分组，须先于即时通讯聚合匹配",
         TELEGRAM_GEOSITE_RULE,
+        COMMUNICATION_RULE,
+        # 在社交媒体之前明确匹配 Muse，兼容尚未收录它的 GeoSite 数据。
+        "ruleset=🤖 国外AI服务,[]DOMAIN-SUFFIX,muse.ai",
     ]
 
     # bing 交给 Ⓜ️ 微软服务：删除上游 🤖 Copilot 规则（组定义随 REMOVED_GROUPS 删除）。
@@ -255,7 +307,7 @@ def build(source: str) -> str:
             raise RuntimeError(f"groups_override.txt 重复: {name}")
         override_map[name] = line
     if any(is_removed_group(name) or name == "🤖 国内AI服务" for name in override_map):
-        raise RuntimeError("不允许覆盖已取消的地区节点组或国内 AI 组")
+        raise RuntimeError("不允许覆盖已取消的策略组")
 
     upstream_names = {group_name(l) for l in lines if l.startswith("custom_proxy_group=")}
     missing = set(override_map) - upstream_names
@@ -272,6 +324,7 @@ def build(source: str) -> str:
             if is_removed_group(name) or name == "🤖 国内AI服务":
                 continue
             if name == STREAMING_GROUP_SLOT:
+                output.append(BILIBILI_GROUP_DEF)
                 # 上游 Netflix 组就地改写为合并后的流媒体组，保留其显示位置。
                 line = STREAMING_GROUP_DEF
             elif name == COMMUNICATION_GROUP:
@@ -302,6 +355,9 @@ def build(source: str) -> str:
     idx = chatgpt_groups[0] + 1
     output[idx:idx] = ["; ===== 个人 AI 独立策略组 =====", *[adapt_selection(x) for x in extras], "; ===== 个人 AI 组结束 ====="]
 
+    rule_count = sum(line.startswith("ruleset=") for line in output)
+    if rule_count > 64:
+        raise RuntimeError(f"生成了 {rule_count} 条 ruleset，超过订阅转换后端的 64 条上限")
     final_groups = [group_name(l) for l in output if l.startswith("custom_proxy_group=")]
     if len(final_groups) != len(set(final_groups)):
         raise RuntimeError("生成结果存在同名策略组")
@@ -318,7 +374,7 @@ def build(source: str) -> str:
     for policy in ("♻️ 自动选择",):
         if not any(l.startswith(f"custom_proxy_group={policy}`url-test`") for l in output):
             raise RuntimeError(f"既有策略组丢失：{policy}")
-    for required in (TELEGRAM_GROUP, STREAMING_GROUP):
+    for required in (TELEGRAM_GROUP, STREAMING_GROUP, BILIBILI_GROUP):
         if required not in valid:
             raise RuntimeError(f"个人分组缺失：{required}")
     if any(l.startswith("custom_proxy_group=") and is_removed_group(group_name(l)) for l in output):
@@ -340,7 +396,7 @@ def main() -> int:
             source = response.read().decode("utf-8-sig")
     result = build(source)
     if args.check:
-        print("校验成功：上游模板可正常转换（AI 单列、Telegram 单列、流媒体合并、学术归谷歌）")
+        print("校验成功：上游模板可正常转换，策略组引用及规则数量检查通过")
         return 0
     args.output.parent.mkdir(parents=True, exist_ok=True)
     existing = args.output.read_text(encoding="utf-8") if args.output.exists() else None
