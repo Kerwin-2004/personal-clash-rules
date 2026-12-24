@@ -250,9 +250,17 @@ def build(source: str) -> str:
         ";其余开发者服务包括 GitLab、软件仓库和开发工具等相关域名",
         ";开发者服务包括 GitLab、Docker、软件仓库和开发工具等相关域名",
     }]
-    # 先匹配专用 CDN，避免上游直连补充覆盖 Akamai 子域名。
+    # 只判断已有的真实 IP；不要为了 GEOIP 强制解析全部 Fake-IP 域名。
+    cn_ip = "ruleset=🎯 全球直连,[]GEOIP,cn,no-resolve"
+    lines.pop(index_unique(lines, cn_ip))
+    lines = [line for line in lines if not (line.startswith(";") and "geoip:cn 作为国内 IP 兜底" in line)]
     idx = index_unique(lines, "ruleset=🎯 全球直连,[]GEOIP,private,no-resolve") + 1
     lines[idx:idx] = [
+        ";真实大陆 IP、Tailscale 控制与中继、Steam 内容下载优先直连",
+        cn_ip,
+        "ruleset=🎯 全球直连,[]OR,((DOMAIN-SUFFIX,tailscale.com),"
+        "(DOMAIN-SUFFIX,tailscale.io),(DOMAIN-SUFFIX,ts.net))",
+        "ruleset=🎯 全球直连,[]DOMAIN-SUFFIX,steamcontent.com",
         ";VRChat 房间通信、登录和长连接单独选路，资源下载沿用游戏平台",
         f"ruleset={VRCHAT_GROUP},[]AND,((NETWORK,UDP),(DST-PORT,27001-27002))",
         f"ruleset={VRCHAT_GROUP},[]OR,((DOMAIN,api.vrchat.cloud),"

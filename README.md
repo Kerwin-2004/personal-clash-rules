@@ -10,6 +10,7 @@
 - **AI 匹配边界**　对照 [VPSDance](https://github.com/VPSDance/ai-proxy-rules/tree/main/rules/clash)、[GitHub](https://docs.github.com/en/copilot/reference/allowlist-reference) 和 [Kiro](https://kiro.dev/docs/privacy-and-security/firewalls/) 补充专用主机。Grok 先于 X，Copilot 先于 GitHub。[Notion MCP](https://developers.notion.com/docs/get-started-with-mcp) 的 `mcp.notion.com` 走国外 AI。共用工作区域名的 AI 请求和普通文档无法按域名区分，同样保留 GitHub API、AWS、Vercel 托管和公共验证服务原有分流。
 - **AI 分组顺序**：`🤖 ChatGPT` → `🧠 Claude` → `✨ Gemini` → `🤖 国外AI服务`；新增个人 AI 组按 `custom/groups_extra.txt` 中的顺序紧随 ChatGPT。
 - **默认出口**：`🌍 国外域名` 和 `🐟 漏网之鱼` 默认选择 `🚀 手动选择`，`🔀 非标端口` 默认选择 `🐟 漏网之鱼`。这些设置由 `custom/groups_override.txt` 持续覆盖；客户端已记住的历史选择需要在客户端手动切换。
+- **直连优先**　已知大陆 IP（不强制查 IP）、Tailscale 公共控制和中继域名、`steamcontent.com` 在专用业务规则前匹配。MagicDNS 仍交给客户端的 Tailscale。
 - **游戏**　`category-games-cn` 和 `category-games@cn`、Steam CDN 及平台下载规则优先直连。Steam 商店保留独立组，海外游戏按 `category-games-!cn` 进入 `🎮 游戏平台`，先于微软服务匹配 Xbox。两个组都默认跟随手动选择。
 - **VRChat**　`🎮 VRChat` 处理登录和 API（`api.vrchat.cloud`）、长连接（`pipeline.vrchat.cloud`）、Photon 调度（`ns.photonengine.io`）及公网 UDP 目标端口 27001、27002。`files.vrchat.cloud`、`file-variants.vrchat.cloud` 和 `assets.vrchat.com` 的资源下载走 `🎮 游戏平台`。VRChat 组默认跟随游戏平台，要分开出口，请为它单独选择另一条支持 UDP 的线路。请移除覆盖上述域名和端口的旧前置规则。规则适用于所有设备，其他游戏使用相同端口或 Photon 主机时也会命中。
 - **测速**　国内测速站点优先直连。国外测速站点跟随 `🚀 测速工具`，默认直连，可在组内选择要测试的节点。
@@ -42,7 +43,7 @@ https://raw.githubusercontent.com/Kerwin-2004/personal-clash-rules/main/config/C
 
 ## OpenClash：DNS 持久覆写与旁路由检查
 
-[`config/openclash_custom_overwrite.sh`](config/openclash_custom_overwrite.sh) 是 OpenClash 的最终配置覆写钩子，适用于本仓库模板。使用方法与检查步骤见 [OpenClash DNS 与分流检查](docs/openclash.md)。它让海外默认 DNS 经 `🚀 手动选择` 使用 DoH，国内域名使用直连 DoH，并移除旧的 DNS fallback；保留 OpenClash 生成的监听端口、Fake-IP 排除项、节点解析策略与 IPv6 设置。
+[`config/openclash_custom_overwrite.sh`](config/openclash_custom_overwrite.sh) 是 OpenClash 的最终配置覆写钩子，适用于本仓库模板。使用方法与检查步骤见 [OpenClash DNS 与分流检查](docs/openclash.md)。请在 OpenClash 中启用 Fake-IP 和绕过中国大陆 IP。脚本从业务规则提取分组 DoH 策略，境外默认解析经 `🚀 手动选择`，国内、节点引导和 Steam 内容 CDN 走直连 DoH。它替换旧的节点 DNS 策略并移除明文 fallback，保留插件监听端口、Fake-IP 排除项与 IPv6 设置。
 
 INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网段主路由。更新订阅后还需安装/合并这个钩子并检查客户端网络设置。已有同名钩子应先备份并合并；最终覆写的 DNS 策略优先于插件页面显示的 DNS 开关。私有域名的自定义 nameserver-policy 如有需要也须合并。
 
@@ -87,7 +88,7 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 `custom/groups_extra.txt` 用于调整新增 AI 组的默认选项与顺序。`custom/rules_prepend.txt` 用于单列的 AI 分类和专用主机。个人设置在每次同步时重新应用。已取消的分组（国家/地区组、`🏠 家宽节点`、`🤖 Copilot`，以及已并入 `🎥 流媒体` 的上游影音组）不可覆盖。
 
-Meta 系、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板使用 62 条。
+Meta 系、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板使用 64 条，新增前请先合并或移除旧条目。
 
 本地生成：
 
