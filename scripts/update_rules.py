@@ -34,12 +34,40 @@ BILIBILI_GROUP_DEF = (
     "[]🎯 全球直连`[]🚀 手动选择`[]♻️ 自动选择`.*"
 )
 BILIBILI_RULES = (
-    f"ruleset={BILIBILI_GROUP},[]GEOSITE,bilibili@!cn",
+    f"ruleset={BILIBILI_GROUP},[]OR,((GEOSITE,bilibili@!cn),(GEOSITE,biliintl))",
     f"ruleset={BILIBILI_GROUP},[]DOMAIN-REGEX,"
     "^((api|app|bangumi)[.]bilibili[.]com|(app|grpc)[.]biliapi[.]net)$",
 )
 GITHUB_RULE = "ruleset=🚀 GitHub,[]GEOSITE,github"
 DEV_RULE = "ruleset=💻 开发者服务,[]GEOSITE,category-dev"
+SOCIAL_RULE = "ruleset=🌐 社交媒体,[]GEOSITE,category-social-media-!cn"
+GAME_RULE = "ruleset=🎮 游戏平台,[]GEOSITE,category-games"
+
+# 只补服务专用域名。共享的 GitHub API、Notion 工作区和 AWS 不整体归入 AI。
+AI_SUPPLEMENT = (
+    "ruleset=🤖 国外AI服务,[]OR,((DOMAIN,copilot-reports.github.com),"
+    "(DOMAIN,copilot.github.com),(DOMAIN,q.us-east-1.amazonaws.com),"
+    "(DOMAIN,q.eu-central-1.amazonaws.com),(DOMAIN-SUFFIX,grokusercontent.com),"
+    "(DOMAIN,ai.notion.so),(DOMAIN,ai.notion.com),(DOMAIN,ai-gateway.vercel.sh),"
+    "(DOMAIN,ai.vercel.com),(DOMAIN-SUFFIX,v0.app),(DOMAIN-SUFFIX,v0.dev))"
+)
+SOCIAL = (
+    "ruleset=🌐 社交媒体,[]OR,((GEOSITE,category-social-media-!cn),(GEOSITE,reddit),"
+    "(GEOSITE,pinterest),(GEOSITE,tumblr),(DOMAIN-SUFFIX,snapchat.com),"
+    "(DOMAIN-SUFFIX,sc-cdn.net),(DOMAIN-SUFFIX,snapkit.com))"
+)
+MESSAGING = (
+    "ruleset=💬 即时通讯,[]OR,((GEOSITE,zoom),(DOMAIN-SUFFIX,talkatone.com),"
+    "(DOMAIN-SUFFIX,tktn.at),(DOMAIN-SUFFIX,tktn.be),(DOMAIN-SUFFIX,teams.microsoft.com),"
+    "(DOMAIN-SUFFIX,teams.cloud.microsoft),(DOMAIN-SUFFIX,teams.live.com),"
+    "(DOMAIN-SUFFIX,microsoftteams.com),(DOMAIN-SUFFIX,teams.cdn.office.net))"
+)
+# 零售站点与 AWS、Prime Video 分开，保留中国站直连。
+AMAZON_STORES = (
+    "ruleset=🛒 国外电商,[]DOMAIN-REGEX,"
+    r"^((www|smile|m|sellercentral|payments)\.)?amazon\.(com|ca|com\.mx|com\.br|co\.uk|de|fr|es|it|nl|se|pl|com\.be|"
+    r"ie|co\.jp|in|com\.au|sg|ae|sa|eg|com\.tr|co\.za)$"
+)
 
 META_GROUP = "Ⓜ️ Meta"
 META_GROUP_DEF = (
@@ -91,12 +119,8 @@ UPSTREAM_STREAMING_RULES = (
 STREAMING_INSERT_ANCHOR = "ruleset=🎥 AppleTV+,[]GEOSITE,apple-tvplus"
 STREAMING_RULES_BLOCK = (
     ";奈飞、迪士尼、HBO、PrimeVideo、AppleTV+、Spotify 合并为「🎥 流媒体」",
-    f"ruleset={STREAMING_GROUP},[]GEOSITE,apple-tvplus",
-    f"ruleset={STREAMING_GROUP},[]GEOSITE,netflix",
-    f"ruleset={STREAMING_GROUP},[]GEOSITE,disney",
-    f"ruleset={STREAMING_GROUP},[]GEOSITE,hbo",
-    f"ruleset={STREAMING_GROUP},[]GEOSITE,primevideo",
-    f"ruleset={STREAMING_GROUP},[]GEOSITE,spotify",
+    f"ruleset={STREAMING_GROUP},[]OR,((GEOSITE,apple-tvplus),(GEOSITE,netflix),"
+    "(GEOSITE,disney),(GEOSITE,hbo),(GEOSITE,primevideo),(GEOSITE,spotify))",
 )
 # 上游 GEOIP,netflix 规则保留原位（位于兜底规则前），只改写分组名。
 STREAMING_GEOIP_OLD = "ruleset=🎥 Netflix,[]GEOIP,netflix,no-resolve"
@@ -108,6 +132,8 @@ COPILOT_RULE = "ruleset=🤖 Copilot,[]GEOSITE,bing"
 # 不再单列的上游策略组。
 # 注意：🎥 Netflix 不在其中，它被就地改写为「🎥 流媒体」以保留显示位置。
 REMOVED_GROUPS = {
+    "🚀 GitHub",
+    "📰 新闻资讯",
     "📞 Talkatone",
     "📹 Zoom",
     "📦 容器服务",
@@ -231,30 +257,62 @@ def build(source: str) -> str:
         ";其余开发者服务包括 GitLab、软件仓库和开发工具等相关域名",
         ";开发者服务包括 GitLab、Docker、软件仓库和开发工具等相关域名",
     }]
-    # 先匹配番剧和 Meta 的专用 CDN，避免上游直连补充覆盖 Akamai 子域名。
+    # 先匹配专用 CDN，避免上游直连补充覆盖 Akamai 子域名。
     idx = index_unique(lines, "ruleset=🎯 全球直连,[]GEOIP,private,no-resolve") + 1
     lines[idx:idx] = [
         ";哔哩哔哩港澳台与共用播放接口，默认直连", *BILIBILI_RULES,
         ";Meta 系服务优先于即时通讯、社交媒体和国外 AI", META_RULE,
+        ";ABEMA 和 Twitch 的专用 CDN 先于通用直连补充",
+        "ruleset=🌎 国外媒体,[]OR,((GEOSITE,abema),(GEOSITE,twitch))",
     ]
     lines[index_unique(lines, FACEBOOK_IP_RULE)] = f"ruleset={META_GROUP},[]GEOIP,facebook,no-resolve"
 
-    # category-communication 未收录这两项。Talkatone 包含 cohere.com，让 AI 优先。
-    lines[index_unique(lines, "ruleset=📹 Zoom,[]GEOSITE,zoom")] = (
-        f"ruleset={COMMUNICATION_GROUP},[]GEOSITE,zoom"
-    )
+    # Talkatone 分类还收录了 cohere.com、IP 查询和广告平台，只取专用域名。
+    lines[index_unique(lines, "ruleset=📹 Zoom,[]GEOSITE,zoom")] = MESSAGING
     lines.pop(index_unique(lines, "ruleset=📞 Talkatone,[]GEOSITE,talkatone"))
-    idx = index_unique(lines, AI_ANCHOR) + 1
-    lines.insert(idx, f"ruleset={COMMUNICATION_GROUP},[]GEOSITE,talkatone")
-
-    # ghcr.io 同时属于 GitHub 和容器分类。category-dev 已含完整的 docker 分类。
+    lines.pop(index_unique(lines, SOCIAL_RULE))
+    lines = [line for line in lines if not line.startswith(";社交媒体包括了")]
+    lines[index_unique(lines, "ruleset=🤖 ChatGPT,[]GEOSITE,openai")] = (
+        "ruleset=🤖 ChatGPT,[]OR,((GEOSITE,openai),(DOMAIN,openai-api.arkoselabs.com))"
+    )
+    # grok.x.com 先于 x.com，GitHub Copilot 先于 GitHub。
     lines.pop(index_unique(lines, DEV_RULE))
-    idx = index_unique(lines, GITHUB_RULE) + 1
+    lines.pop(index_unique(lines, GITHUB_RULE))
+    idx = index_unique(lines, AI_ANCHOR) + 1
     lines[idx:idx] = [
-        ";容器和开发者服务归入国外域名，GitHub 优先",
-        "ruleset=🌍 国外域名,[]GEOSITE,category-container",
-        "ruleset=🌍 国外域名,[]GEOSITE,category-dev",
+        AI_SUPPLEMENT,
+        ";国内开发、社交和媒体站点优先直连",
+        "ruleset=🎯 全球直连,[]OR,((GEOSITE,category-dev-cn),(GEOSITE,category-social-media-cn),"
+        "(GEOSITE,category-media-cn),(GEOSITE,category-entertainment-cn))",
+        "ruleset=🎯 全球直连,[]AND,((GEOSITE,cn),(OR,((GEOSITE,category-dev),"
+        "(GEOSITE,category-ecommerce),(GEOSITE,category-media),(GEOSITE,category-social-media-!cn))))",
+        SOCIAL,
+        ";GitHub、容器和开发者服务归入国外域名",
+        "ruleset=🌍 国外域名,[]OR,((GEOSITE,github),(GEOSITE,category-container),(GEOSITE,category-dev))",
     ]
+
+    lines[index_unique(lines, "ruleset=🎯 全球直连,[]GEOSITE,category-games@cn")] = (
+        "ruleset=🎯 全球直连,[]OR,((GEOSITE,category-games-cn),(GEOSITE,category-games@cn))"
+    )
+    lines.pop(index_unique(lines, GAME_RULE))
+    # Steam 与各平台的下载规则先匹配，Xbox 须早于微软服务。
+    lines.insert(index_unique(lines, "ruleset=Ⓜ️ 微软服务,[]GEOSITE,microsoft"),
+                 "ruleset=🎮 游戏平台,[]GEOSITE,category-games-!cn")
+    # 旧版 Full 已将 category-media 放在国外媒体。
+    media_rules = [line for line in lines if line in {
+        "ruleset=📰 新闻资讯,[]GEOSITE,category-media",
+        "ruleset=🌎 国外媒体,[]GEOSITE,category-media",
+    }]
+    if len(media_rules) != 1:
+        raise RuntimeError("上游新闻媒体规则缺失或重复")
+    lines.remove(media_rules[0])
+    lines.insert(index_unique(lines, "ruleset=🌎 国外媒体,[]GEOSITE,category-entertainment"),
+                 "ruleset=🎯 全球直连,[]AND,((GEOSITE,cn),(GEOSITE,category-entertainment))")
+    lines[index_unique(lines, "ruleset=🌎 国外媒体,[]GEOSITE,category-entertainment")] = (
+        "ruleset=🌎 国外媒体,[]OR,((GEOSITE,category-media),(GEOSITE,category-entertainment),"
+        "(GEOSITE,tvb),(GEOSITE,nhk),(DOMAIN-SUFFIX,now.com))"
+    )
+    lines.insert(index_unique(lines, "ruleset=🛒 国外电商,[]GEOSITE,category-ecommerce"), AMAZON_STORES)
 
     # Accept both the legacy shared Telegram policy and the dedicated upstream
     # policy. Match the rule payload so a display-name change cannot break sync.
@@ -275,7 +333,7 @@ def build(source: str) -> str:
     lines.remove(DOMESTIC_AI)
     idx = index_unique(lines, AI_ANCHOR)
     lines[idx:idx] = [
-        "; ===== 个人分类（仅引用 GeoSite 上游分类，不维护域名清单） =====",
+        "; ===== 个人 AI 分类 =====",
         *ai_rules,
         "ruleset=🎯 全球直连,[]GEOSITE,category-ai-cn",
         "; ===== 个人分类结束 =====",
@@ -353,8 +411,6 @@ def build(source: str) -> str:
         elif is_stale_rollback(line):
             # 上游为旧版去重配置保留的注释回退块仍引用已删除的地区组，一并清理。
             continue
-        elif line == ";社交媒体包括了 Twitter(X)/Facebook/Instagram 等海外主流社交媒体":
-            line = ";Twitter(X) 等其余海外社交媒体"
         elif line == ";GFW 及专用规则未命中的国外域名默认直连，可在策略组中切换代理":
             line = ";GFW 及专用规则未命中的国外域名按「🌍 国外域名」策略组的当前选择处理"
         output.append(line)

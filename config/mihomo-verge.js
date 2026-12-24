@@ -16,8 +16,10 @@ function main(config) {
     group['empty-fallback'] = 'REJECT';
   }
 
-  const bootstrap = ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query'];
+  // 引导解析只依赖 IP，避免先解析 DoH 主机或等待代理节点就绪。
+  const bootstrap = ['https://223.5.5.5/dns-query', 'https://223.6.6.6/dns-query'];
   const directBootstrap = bootstrap.map(server => server + '#DIRECT');
+  const overseas = ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query'];
   const original = config.dns || {};
   const local = 'geosite:private';
   const policy = {
@@ -25,7 +27,7 @@ function main(config) {
     '+.lan': 'system',
     '+.local': 'system',
     '+.home.arpa': 'system',
-    'geosite:cn,apple-cn,microsoft@cn': ['https://dns.alidns.com/dns-query#DIRECT', directBootstrap[0]],
+    'geosite:cn,apple-cn,microsoft@cn': ['https://dns.alidns.com/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'],
   };
   // A DIRECT node provider may need to refresh before any proxy is available.
   const providerHosts = [];
@@ -57,7 +59,7 @@ function main(config) {
     'proxy-server-nameserver': (original['proxy-server-nameserver'] || []).length
       ? original['proxy-server-nameserver'] : directBootstrap,
     'nameserver-policy': policy,
-    nameserver: bootstrap.map(server => server + '#' + manual.name),
+    nameserver: overseas.map(server => server + '#' + manual.name),
   };
   if (original['proxy-server-nameserver-policy']) {
     config.dns['proxy-server-nameserver-policy'] = original['proxy-server-nameserver-policy'];
@@ -69,7 +71,7 @@ function main(config) {
   config.profile = { ...config.profile, 'store-selected': true, 'store-fake-ip': true };
   config.sniffer = {
     enable: true,
-    'force-dns-mapping': true,
+    'force-dns-mapping': false,
     'parse-pure-ip': true,
     'override-destination': false,
     sniff: { HTTP: { ports: [80, '8080-8880'] }, TLS: { ports: [443, 8443] }, QUIC: { ports: [443, 8443] } },

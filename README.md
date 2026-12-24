@@ -6,16 +6,20 @@
 
 ## 功能
 
-- **AI 独立分流**　ChatGPT、Claude、Gemini 各自单列。Muse 和 Meta AI 走 `Ⓜ️ Meta`。Copilot、Perplexity、Grok、Cursor、Windsurf、Poe 等走 `🤖 国外AI服务`。
+- **AI 分流**　Codex 随 ChatGPT，Claude Code 随 Claude，Gemini 独立，Muse 和 Meta AI 随 Meta。GitHub Copilot、Cursor、Windsurf、Kiro、OpenRouter、Perplexity、Poe、Grok、Manus、Hugging Face、Vercel AI Gateway 和 v0 共用 `🤖 国外AI服务`。
+- **AI 匹配边界**　对照 [VPSDance](https://github.com/VPSDance/ai-proxy-rules/tree/main/rules/clash)、[GitHub](https://docs.github.com/en/copilot/reference/allowlist-reference) 和 [Kiro](https://kiro.dev/docs/privacy-and-security/firewalls/) 补充专用主机。Grok 先于 X，Copilot 先于 GitHub。Notion 只在访问 `ai.notion.so` 或 `ai.notion.com` 时按专用规则识别。共用工作区域名的 AI 请求和普通文档无法按域名区分，同样保留 GitHub API、AWS、Vercel 托管和公共验证服务原有分流。
 - **AI 分组顺序**：`🤖 ChatGPT` → `🧠 Claude` → `✨ Gemini` → `🤖 国外AI服务`；新增个人 AI 组按 `custom/groups_extra.txt` 中的顺序紧随 ChatGPT。
 - **默认出口**：`🌍 国外域名` 和 `🐟 漏网之鱼` 默认选择 `🚀 手动选择`，`🔀 非标端口` 默认选择 `🐟 漏网之鱼`。这些设置由 `custom/groups_override.txt` 持续覆盖；客户端已记住的历史选择需要在客户端手动切换。
-- **Steam 商店代理**：`🎮 Steam` 默认选择 `🚀 手动选择`，避免商店直连不可用；靠前的国内游戏、Steam CDN 和游戏下载直连规则保持生效。已有客户端需检查已记住的组选择。
+- **游戏**　`category-games-cn` 和 `category-games@cn`、Steam CDN 及平台下载规则优先直连。Steam 商店保留独立组，海外游戏按 `category-games-!cn` 进入 `🎮 游戏平台`，先于微软服务匹配 Xbox。两个组都默认跟随手动选择。
+- **自动选择**　按节点名称排除流量提示、过期、失效、福利、临时和试用节点。手动选择仍列出全部节点。
 - **国内 AI 直连**：使用 `GEOSITE,category-ai-cn`，不显示国内 AI 策略组。
-- **即时通讯**　Zoom、Talkatone、Line 共用 `💬 即时通讯`。Telegram 和 Discord 保持独立。Talkatone 在国外 AI 之后匹配，避免把两类都收录的 `cohere.com` 分到通讯组。
+- **通讯和社交**　Zoom、Talkatone、Teams、Line、Signal、Slack 等共用 `💬 即时通讯`。Talkatone 只匹配专用域名，避免误收 Cohere、IP 查询和广告服务。Telegram、Discord 和 Meta 各自独立。社交媒体补充 Reddit、Pinterest、Tumblr 和 Snapchat。
 - **Meta 系**　`Ⓜ️ Meta` 默认跟随 `🚀 手动选择`。如需让 Muse、登录接口和其他 Meta 服务共用固定出口，请在组内直接选择一个节点。[`GEOSITE,meta`](https://github.com/v2fly/domain-list-community/blob/master/data/meta) 覆盖 Facebook、Instagram、Threads、WhatsApp、Messenger、Oculus 和 Meta AI。域名规则优先于上游直连补充、即时通讯、社交媒体和国外 AI。Facebook IP 也归此组，X 仍走 `🌐 社交媒体`。
 - **Meta 域名补充**　对照 [MetaCubeX](https://github.com/MetaCubeX/meta-rules-dat/blob/meta/geo/geosite/classical/meta.yaml)、[NodeSeek 社区清单](https://www.nodeseek.com/post-1152168-1) 和 [VPSDance](https://github.com/VPSDance/ai-proxy-rules/blob/main/rules/clash/meta-ai.yaml)，显式匹配 `muse.ai`、`museai.com`、`ecto1.ai`、`ecto1usercontent.com`、`llamameta.net` 及其子域名，并精确匹配 `node.hatch.one`。主分类随客户端 GeoSite 数据更新，补充项由生成脚本维护。
-- **容器和开发者服务**　`🚀 GitHub` 优先匹配，包括 `ghcr.io`。其余 `category-container` 和 [`category-dev`](https://github.com/v2fly/domain-list-community/blob/master/data/category-dev) 走 `🌍 国外域名`，包括 Docker Hub、Quay、GitLab 和 PyPI。`category-dev` 已包含 `docker`。
-- **哔哩哔哩港澳台**　`📺 哔哩哔哩港澳台` 默认选择 `🎯 全球直连`。观看时在组内选择对应地区的实际节点。规则覆盖 [`bilibili@!cn`](https://github.com/v2fly/domain-list-community/blob/master/data/bilibili) 以及网页和 App 共用的播放接口，优先于上游对 `akamaized.net` 的直连规则。所选节点也会影响使用相同接口的普通请求和部分国际站域名。首页、直播页和常规视频 CDN 沿用原分流。
+- **开发与容器**　GitHub、GHCR、Docker、Quay、GitLab 和 PyPI 共用 `🌍 国外域名`。国内开发站点和国内下载域名优先直连。
+- **国外媒体**　新闻、海外电视、Twitch 和 ABEMA 归入 `🌎 国外媒体`。Twitch 和 ABEMA 专用 CDN 优先于通用直连补充。国内新闻、视频站点直连。
+- **电商和支付**　补充亚马逊海外零售站点，区分中国站及 AWS。国内电商域名直连，PayPal 和加密货币保持独立。
+- **哔哩哔哩港澳台**　`📺 哔哩哔哩港澳台` 默认选择 `🎯 全球直连`。观看时在组内选择对应地区的实际节点。规则覆盖 [`bilibili@!cn`](https://github.com/v2fly/domain-list-community/blob/master/data/bilibili)、`biliintl` 以及网页和 App 共用的播放接口，优先于上游对 `akamaized.net` 的直连规则。所选节点也会影响使用相同接口的普通请求和部分国际站域名。首页、直播页和常规视频 CDN 沿用原分流。
 - **流媒体合并**：奈飞、迪士尼、HBO、PrimeVideo、AppleTV+、Spotify 合并为 `🎥 流媒体` 组，规则位于 `🍎 苹果服务` 之前（`apple` 分类含 `apple-tvplus`）。YouTube、TikTok、Emby、Bahamut 保持独立。
 - **Google 学术归入谷歌服务**：在 `📚 学术资源` 之前插入 `GEOSITE,google-scholar`，Google 学术走 `🇬 谷歌服务`；其余学术域名仍由 `📚 学术资源`（Google Scholar 以外的 IEEE、ACM、出版平台等）处理。
 - **专用分组优先**：上游 `Custom_Proxy_Domain` 与 `Custom_Proxy_Classical_IP` 代理补充移至专用服务 GeoSite 规则之后、GFW 兜底之前，避免 Google FCM 等服务提前落到手动选择组。原有直连补充保持优先。
@@ -45,8 +49,9 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 1. 用上面的 INI 转换订阅，确认存在 `🚀 手动选择` 与 `♻️ 自动选择` 两组。把 [`config/mihomo-verge.js`](config/mihomo-verge.js) 粘贴到**该订阅**的扩展脚本，不要直接导入为订阅，也不要与另一套完整覆写脚本叠加。
 2. 关闭该订阅的客户端 DNS 覆写，否则 GUI 可能覆盖脚本。脚本不修改订阅节点、规则顺序、监听代理端口或 TUN 开关。DNS 只监听 `127.0.0.1:1053`，请勿开启局域网共享，除非确有需要。
-3. 海外默认 DNS 通过 `🚀 手动选择` 使用 DoH，两个节点组为空时回退到 `REJECT`。国内 GeoSite 白名单并行使用阿里与 Cloudflare 直连 DoH；局域网名字仍用系统解析。节点和直连节点提供器另有引导解析，避免启动时循环依赖。依赖私有解析的节点提供器需要保留相应的节点 DNS 或 hosts。
-4. 仅开系统代理不会接管所有 Windows 流量。如需接管支持范围内的系统 DNS，在 GUI 启用 TUN、严格路由以及 TCP/UDP 53 劫持，然后重新测试。应用自带 DoH、局域网 DNS 以及绕过代理的流量不应视为已覆盖。
+3. 海外默认 DNS 通过 `🚀 手动选择` 使用 DoH，两个节点组为空时回退到 `REJECT`。国内 GeoSite 白名单并行使用阿里与腾讯直连 DoH；局域网名字仍用系统解析。节点和直连节点提供器另有引导解析，避免启动时循环依赖。依赖私有解析的节点提供器需要保留相应的节点 DNS 或 hosts。
+4. 扩展启用 [HTTP、TLS 和 QUIC 域名嗅探](https://wiki.metacubex.one/config/sniff/)，在只有 IP 时尝试读取 Host 或 SNI。它不解密 HTTPS，不改写原目标地址，跳过常见内网地址。加密的握手信息可能无法识别。
+5. 仅开系统代理不会接管所有 Windows 流量。如需接管支持范围内的系统 DNS，在 GUI 启用 TUN、严格路由以及 TCP/UDP 53 劫持，然后重新测试。应用自带 DoH、局域网 DNS 以及绕过代理的流量不应视为已覆盖。
 
 已用 Clash Verge Rev 2.5.10 / Mihomo 1.19.33 验证。DNS 扩展和 INI 分开维护，定时同步不会覆盖扩展。扩展依赖 Mihomo 的 `private`、`cn`、`apple-cn`、`microsoft@cn` 与 `connectivity-check` GeoSite 分类。
 
@@ -79,9 +84,9 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 在 `custom/groups_override.txt` 中添加完整的 `custom_proxy_group=` 行即可覆盖已有策略组。使用上游原名，例如 `📚 学术资源`；选择组的第一个选项为默认出口。
 
-`custom/groups_extra.txt` 用于调整新增 AI 组的默认选项与顺序。`custom/rules_prepend.txt` 只放需要单列的 AI GeoSite 分类。个人设置在每次同步时重新应用。已取消的分组（国家/地区组、`🏠 家宽节点`、`🤖 Copilot`，以及已并入 `🎥 流媒体` 的上游影音组）不可覆盖。
+`custom/groups_extra.txt` 用于调整新增 AI 组的默认选项与顺序。`custom/rules_prepend.txt` 用于单列的 AI 分类和专用主机。个人设置在每次同步时重新应用。已取消的分组（国家/地区组、`🏠 家宽节点`、`🤖 Copilot`，以及已并入 `🎥 流媒体` 的上游影音组）不可覆盖。
 
-哔哩哔哩港澳台、Meta 系、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板已用满 64 条。
+哔哩哔哩港澳台、Meta 系、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板使用 61 条。
 
 本地生成：
 
@@ -97,7 +102,7 @@ python3 scripts/update_rules.py --source-file upstream-full.ini --check
 
 ## 使用条件
 
-GeoSite 数据包需要包含 `meta` 等引用的分类。转换器需要保留 [Mihomo 的 OR 和 DOMAIN-REGEX 规则](https://wiki.metacubex.one/config/rules/)，分别用于 Meta 和 B 站接口。域名分流无法区分同一接口下的不同视频或地区版权。真实节点由订阅转换器展开。
+GeoSite 数据包需要包含 `meta` 等引用的分类。转换器需要保留 [Mihomo 的 OR 和 DOMAIN-REGEX 规则](https://wiki.metacubex.one/config/rules/) 以及 AND 组合规则，用于专用域名和国内例外。域名分流无法区分同一接口下的不同视频或地区版权。真实节点由订阅转换器展开。
 
 ## 来源与许可
 
