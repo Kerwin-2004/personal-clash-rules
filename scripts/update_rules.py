@@ -253,8 +253,12 @@ def build(source: str) -> str:
     # 先匹配专用 CDN，避免上游直连补充覆盖 Akamai 子域名。
     idx = index_unique(lines, "ruleset=🎯 全球直连,[]GEOIP,private,no-resolve") + 1
     lines[idx:idx] = [
-        ";VRChat 房间通信按 UDP 目标端口分流，登录和下载沿用游戏平台",
+        ";VRChat 房间通信、登录和长连接单独选路，资源下载沿用游戏平台",
         f"ruleset={VRCHAT_GROUP},[]AND,((NETWORK,UDP),(DST-PORT,27001-27002))",
+        f"ruleset={VRCHAT_GROUP},[]OR,((DOMAIN,api.vrchat.cloud),"
+        "(DOMAIN,pipeline.vrchat.cloud),(DOMAIN,ns.photonengine.io))",
+        "ruleset=🎮 游戏平台,[]OR,((DOMAIN,files.vrchat.cloud),"
+        "(DOMAIN,file-variants.vrchat.cloud),(DOMAIN,assets.vrchat.com))",
         ";Meta 系服务优先于即时通讯、社交媒体和国外 AI", META_RULE,
         ";ABEMA 和 Twitch 的专用 CDN 先于通用直连补充",
         "ruleset=🌎 国外媒体,[]OR,((GEOSITE,abema),(GEOSITE,twitch))",
