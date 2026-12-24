@@ -20,7 +20,6 @@
 - **开发与容器**　GitHub、GHCR、Docker、Quay、GitLab 和 PyPI 共用 `🌍 国外域名`。国内开发站点和国内下载域名优先直连。
 - **国外媒体**　新闻、海外电视、Twitch 和 ABEMA 归入 `🌎 国外媒体`。Twitch 和 ABEMA 专用 CDN 优先于通用直连补充。国内新闻、视频站点直连。
 - **电商和支付**　补充亚马逊海外零售站点，区分中国站及 AWS。国内电商域名直连，PayPal 和加密货币保持独立。
-- **哔哩哔哩港澳台**　`📺 哔哩哔哩港澳台` 默认选择 `🎯 全球直连`。观看时在组内选择对应地区的实际节点。规则覆盖 [`bilibili@!cn`](https://github.com/v2fly/domain-list-community/blob/master/data/bilibili)、`biliintl` 以及网页和 App 共用的播放接口，优先于上游对 `akamaized.net` 的直连规则。所选节点也会影响使用相同接口的普通请求和部分国际站域名。首页、直播页和常规视频 CDN 沿用原分流。
 - **流媒体合并**：奈飞、迪士尼、HBO、PrimeVideo、AppleTV+、Spotify 合并为 `🎥 流媒体` 组，规则位于 `🍎 苹果服务` 之前（`apple` 分类含 `apple-tvplus`）。YouTube、TikTok、Emby、Bahamut 保持独立。
 - **Google 学术归入谷歌服务**：在 `📚 学术资源` 之前插入 `GEOSITE,google-scholar`，Google 学术走 `🇬 谷歌服务`；其余学术域名仍由 `📚 学术资源`（Google Scholar 以外的 IEEE、ACM、出版平台等）处理。
 - **专用分组优先**：上游 `Custom_Proxy_Domain` 与 `Custom_Proxy_Classical_IP` 代理补充移至专用服务 GeoSite 规则之后、GFW 兜底之前，避免 Google FCM 等服务提前落到手动选择组。原有直连补充保持优先。
@@ -87,7 +86,7 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 `custom/groups_extra.txt` 用于调整新增 AI 组的默认选项与顺序。`custom/rules_prepend.txt` 用于单列的 AI 分类和专用主机。个人设置在每次同步时重新应用。已取消的分组（国家/地区组、`🏠 家宽节点`、`🤖 Copilot`，以及已并入 `🎥 流媒体` 的上游影音组）不可覆盖。
 
-哔哩哔哩港澳台、Meta 系、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板使用 61 条。
+Meta 系、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板使用 59 条。
 
 本地生成：
 

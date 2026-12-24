@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sync Aethersailor's Full SubConverter template while keeping personal group choices.
 
-Use upstream GeoSite categories with targeted Bilibili and Muse rules.
+Use upstream GeoSite categories with targeted service rules.
 No subscription links or credentials are stored by this project.
 Requires Python 3.9+, standard library only.
 """
@@ -27,17 +27,6 @@ ACADEMIC_RULE = "ruleset=📚 学术资源,[]GEOSITE,category-scholar-!cn"
 GOOGLE_SERVICE_RULE = "ruleset=🇬 谷歌服务,[]GEOSITE,google-scholar"
 GFW_ANCHOR = "ruleset=🚀 手动选择,[]GEOSITE,gfw"
 
-# 港澳台番剧与普通视频共用部分接口，默认直连，按需切换节点。
-BILIBILI_GROUP = "📺 哔哩哔哩港澳台"
-BILIBILI_GROUP_DEF = (
-    f"custom_proxy_group={BILIBILI_GROUP}`select`"
-    "[]🎯 全球直连`[]🚀 手动选择`[]♻️ 自动选择`.*"
-)
-BILIBILI_RULES = (
-    f"ruleset={BILIBILI_GROUP},[]OR,((GEOSITE,bilibili@!cn),(GEOSITE,biliintl))",
-    f"ruleset={BILIBILI_GROUP},[]DOMAIN-REGEX,"
-    "^((api|app|bangumi)[.]bilibili[.]com|(app|grpc)[.]biliapi[.]net)$",
-)
 GITHUB_RULE = "ruleset=🚀 GitHub,[]GEOSITE,github"
 DEV_RULE = "ruleset=💻 开发者服务,[]GEOSITE,category-dev"
 SOCIAL_RULE = "ruleset=🌐 社交媒体,[]GEOSITE,category-social-media-!cn"
@@ -247,7 +236,7 @@ def build(source: str) -> str:
     idx = index_unique(lines, GFW_ANCHOR)
     lines[idx:idx] = [";通用代理补充在专用服务规则之后匹配，避免覆盖独立分组", *proxy_rules]
 
-    # 新旧模板中由下方个人规则接管的条目及说明。
+    # 移除上游 B 站专用规则，以及下方个人规则接管的条目和说明。
     lines = [line for line in lines if line not in {
         "ruleset=📺 哔哩哔哩海外,[]GEOSITE,bilibili@!cn",
         "ruleset=📦 容器服务,[]GEOSITE,docker",
@@ -260,7 +249,6 @@ def build(source: str) -> str:
     # 先匹配专用 CDN，避免上游直连补充覆盖 Akamai 子域名。
     idx = index_unique(lines, "ruleset=🎯 全球直连,[]GEOIP,private,no-resolve") + 1
     lines[idx:idx] = [
-        ";哔哩哔哩港澳台与共用播放接口，默认直连", *BILIBILI_RULES,
         ";Meta 系服务优先于即时通讯、社交媒体和国外 AI", META_RULE,
         ";ABEMA 和 Twitch 的专用 CDN 先于通用直连补充",
         "ruleset=🌎 国外媒体,[]OR,((GEOSITE,abema),(GEOSITE,twitch))",
@@ -397,7 +385,6 @@ def build(source: str) -> str:
             if is_removed_group(name) or name == "🤖 国内AI服务":
                 continue
             if name == STREAMING_GROUP_SLOT:
-                output.append(BILIBILI_GROUP_DEF)
                 # 上游 Netflix 组就地改写为合并后的流媒体组，保留其显示位置。
                 line = STREAMING_GROUP_DEF
             elif name == COMMUNICATION_GROUP:
@@ -448,7 +435,7 @@ def build(source: str) -> str:
     for policy in ("♻️ 自动选择",):
         if not any(l.startswith(f"custom_proxy_group={policy}`url-test`") for l in output):
             raise RuntimeError(f"既有策略组丢失：{policy}")
-    for required in (TELEGRAM_GROUP, STREAMING_GROUP, BILIBILI_GROUP, META_GROUP):
+    for required in (TELEGRAM_GROUP, STREAMING_GROUP, META_GROUP):
         if required not in valid:
             raise RuntimeError(f"个人分组缺失：{required}")
     if any(l.startswith("custom_proxy_group=") and is_removed_group(group_name(l)) for l in output):
