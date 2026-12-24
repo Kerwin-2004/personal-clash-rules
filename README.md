@@ -7,10 +7,11 @@
 ## 功能
 
 - **AI 分流**　Codex 随 ChatGPT，Claude Code 随 Claude，Gemini 独立，Muse 和 Meta AI 随 Meta。GitHub Copilot、Cursor、Windsurf、Kiro、OpenRouter、Perplexity、Poe、Grok、Manus、Hugging Face、Vercel AI Gateway 和 v0 共用 `🤖 国外AI服务`。
-- **AI 匹配边界**　对照 [VPSDance](https://github.com/VPSDance/ai-proxy-rules/tree/main/rules/clash)、[GitHub](https://docs.github.com/en/copilot/reference/allowlist-reference) 和 [Kiro](https://kiro.dev/docs/privacy-and-security/firewalls/) 补充专用主机。Grok 先于 X，Copilot 先于 GitHub。Notion 只在访问 `ai.notion.so` 或 `ai.notion.com` 时按专用规则识别。共用工作区域名的 AI 请求和普通文档无法按域名区分，同样保留 GitHub API、AWS、Vercel 托管和公共验证服务原有分流。
+- **AI 匹配边界**　对照 [VPSDance](https://github.com/VPSDance/ai-proxy-rules/tree/main/rules/clash)、[GitHub](https://docs.github.com/en/copilot/reference/allowlist-reference) 和 [Kiro](https://kiro.dev/docs/privacy-and-security/firewalls/) 补充专用主机。Grok 先于 X，Copilot 先于 GitHub。[Notion MCP](https://developers.notion.com/docs/get-started-with-mcp) 的 `mcp.notion.com` 走国外 AI。共用工作区域名的 AI 请求和普通文档无法按域名区分，同样保留 GitHub API、AWS、Vercel 托管和公共验证服务原有分流。
 - **AI 分组顺序**：`🤖 ChatGPT` → `🧠 Claude` → `✨ Gemini` → `🤖 国外AI服务`；新增个人 AI 组按 `custom/groups_extra.txt` 中的顺序紧随 ChatGPT。
 - **默认出口**：`🌍 国外域名` 和 `🐟 漏网之鱼` 默认选择 `🚀 手动选择`，`🔀 非标端口` 默认选择 `🐟 漏网之鱼`。这些设置由 `custom/groups_override.txt` 持续覆盖；客户端已记住的历史选择需要在客户端手动切换。
 - **游戏**　`category-games-cn` 和 `category-games@cn`、Steam CDN 及平台下载规则优先直连。Steam 商店保留独立组，海外游戏按 `category-games-!cn` 进入 `🎮 游戏平台`，先于微软服务匹配 Xbox。两个组都默认跟随手动选择。
+- **测速**　国内测速站点优先直连。国外测速站点跟随 `🚀 测速工具`，默认直连，可在组内选择要测试的节点。
 - **自动选择**　按节点名称排除流量提示、过期、失效、福利、临时和试用节点。手动选择仍列出全部节点。
 - **国内 AI 直连**：使用 `GEOSITE,category-ai-cn`，不显示国内 AI 策略组。
 - **通讯和社交**　Zoom、Talkatone、Teams、Line、Signal、Slack 等共用 `💬 即时通讯`。Talkatone 只匹配专用域名，避免误收 Cohere、IP 查询和广告服务。Telegram、Discord 和 Meta 各自独立。社交媒体补充 Reddit、Pinterest、Tumblr 和 Snapchat。

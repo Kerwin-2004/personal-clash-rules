@@ -48,7 +48,7 @@ AI_SUPPLEMENT = (
     "ruleset=🤖 国外AI服务,[]OR,((DOMAIN,copilot-reports.github.com),"
     "(DOMAIN,copilot.github.com),(DOMAIN,q.us-east-1.amazonaws.com),"
     "(DOMAIN,q.eu-central-1.amazonaws.com),(DOMAIN-SUFFIX,grokusercontent.com),"
-    "(DOMAIN,ai.notion.so),(DOMAIN,ai.notion.com),(DOMAIN,ai-gateway.vercel.sh),"
+    "(DOMAIN,mcp.notion.com),(DOMAIN,ai-gateway.vercel.sh),"
     "(DOMAIN,ai.vercel.com),(DOMAIN-SUFFIX,v0.app),(DOMAIN-SUFFIX,v0.dev))"
 )
 SOCIAL = (
@@ -285,7 +285,8 @@ def build(source: str) -> str:
         "ruleset=🎯 全球直连,[]OR,((GEOSITE,category-dev-cn),(GEOSITE,category-social-media-cn),"
         "(GEOSITE,category-media-cn),(GEOSITE,category-entertainment-cn))",
         "ruleset=🎯 全球直连,[]AND,((GEOSITE,cn),(OR,((GEOSITE,category-dev),"
-        "(GEOSITE,category-ecommerce),(GEOSITE,category-media),(GEOSITE,category-social-media-!cn))))",
+        "(GEOSITE,category-ecommerce),(GEOSITE,category-media),(GEOSITE,category-speedtest),"
+        "(GEOSITE,category-social-media-!cn))))",
         SOCIAL,
         ";GitHub、容器和开发者服务归入国外域名",
         "ruleset=🌍 国外域名,[]OR,((GEOSITE,github),(GEOSITE,category-container),(GEOSITE,category-dev))",
