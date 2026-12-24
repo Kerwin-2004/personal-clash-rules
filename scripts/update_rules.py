@@ -31,6 +31,10 @@ GITHUB_RULE = "ruleset=🚀 GitHub,[]GEOSITE,github"
 DEV_RULE = "ruleset=💻 开发者服务,[]GEOSITE,category-dev"
 SOCIAL_RULE = "ruleset=🌐 社交媒体,[]GEOSITE,category-social-media-!cn"
 GAME_RULE = "ruleset=🎮 游戏平台,[]GEOSITE,category-games"
+VRCHAT_GROUP = "🎮 VRChat"
+VRCHAT_GROUP_DEF = (
+    f"custom_proxy_group={VRCHAT_GROUP}`select`[]🎮 游戏平台`[]🚀 手动选择`[]🎯 全球直连`.*"
+)
 
 # 只补服务专用域名。共享的 GitHub API、Notion 工作区和 AWS 不整体归入 AI。
 AI_SUPPLEMENT = (
@@ -249,6 +253,8 @@ def build(source: str) -> str:
     # 先匹配专用 CDN，避免上游直连补充覆盖 Akamai 子域名。
     idx = index_unique(lines, "ruleset=🎯 全球直连,[]GEOIP,private,no-resolve") + 1
     lines[idx:idx] = [
+        ";VRChat 房间通信按 UDP 目标端口分流，登录和下载沿用游戏平台",
+        f"ruleset={VRCHAT_GROUP},[]AND,((NETWORK,UDP),(DST-PORT,27001-27002))",
         ";Meta 系服务优先于即时通讯、社交媒体和国外 AI", META_RULE,
         ";ABEMA 和 Twitch 的专用 CDN 先于通用直连补充",
         "ruleset=🌎 国外媒体,[]OR,((GEOSITE,abema),(GEOSITE,twitch))",
@@ -396,6 +402,9 @@ def build(source: str) -> str:
             else:
                 line = override_map.get(name, line)
             line = adapt_selection(line)
+            if name == "🎮 游戏平台":
+                output.extend([line, VRCHAT_GROUP_DEF])
+                continue
         elif is_stale_rollback(line):
             # 上游为旧版去重配置保留的注释回退块仍引用已删除的地区组，一并清理。
             continue
@@ -435,7 +444,7 @@ def build(source: str) -> str:
     for policy in ("♻️ 自动选择",):
         if not any(l.startswith(f"custom_proxy_group={policy}`url-test`") for l in output):
             raise RuntimeError(f"既有策略组丢失：{policy}")
-    for required in (TELEGRAM_GROUP, STREAMING_GROUP, META_GROUP):
+    for required in (TELEGRAM_GROUP, STREAMING_GROUP, META_GROUP, VRCHAT_GROUP):
         if required not in valid:
             raise RuntimeError(f"个人分组缺失：{required}")
     if any(l.startswith("custom_proxy_group=") and is_removed_group(group_name(l)) for l in output):
