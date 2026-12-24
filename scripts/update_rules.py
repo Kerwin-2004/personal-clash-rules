@@ -41,6 +41,14 @@ BILIBILI_RULES = (
 GITHUB_RULE = "ruleset=🚀 GitHub,[]GEOSITE,github"
 DEV_RULE = "ruleset=💻 开发者服务,[]GEOSITE,category-dev"
 
+META_GROUP = "Ⓜ️ Meta"
+META_GROUP_DEF = (
+    f"custom_proxy_group={META_GROUP}`select`[]🚀 手动选择`[]♻️ 自动选择`.*"
+)
+# 兼容尚未将 muse.ai 收入 meta 的数据包，两项共用一个 ruleset。
+META_RULE = f"ruleset={META_GROUP},[]OR,((DOMAIN-SUFFIX,muse.ai),(GEOSITE,meta))"
+FACEBOOK_IP_RULE = "ruleset=🌐 社交媒体,[]GEOIP,facebook,no-resolve"
+
 # Telegram 单列：category-communication 聚合本身包含 telegram，必须在其之前匹配。
 TELEGRAM_GROUP = "💬 Telegram"
 COMMUNICATION_GROUP = "💬 即时通讯"
@@ -218,9 +226,13 @@ def build(source: str) -> str:
         ";其余开发者服务包括 GitLab、软件仓库和开发工具等相关域名",
         ";开发者服务包括 GitLab、Docker、软件仓库和开发工具等相关域名",
     }]
-    # 上游直连补充覆盖整个 akamaized.net，须先匹配番剧 CDN。
+    # 先匹配番剧和 Meta 的专用 CDN，避免上游直连补充覆盖 Akamai 子域名。
     idx = index_unique(lines, "ruleset=🎯 全球直连,[]GEOIP,private,no-resolve") + 1
-    lines[idx:idx] = [";哔哩哔哩港澳台与共用播放接口，默认直连", *BILIBILI_RULES]
+    lines[idx:idx] = [
+        ";哔哩哔哩港澳台与共用播放接口，默认直连", *BILIBILI_RULES,
+        ";Meta 系服务优先于即时通讯、社交媒体和国外 AI", META_RULE,
+    ]
+    lines[index_unique(lines, FACEBOOK_IP_RULE)] = f"ruleset={META_GROUP},[]GEOIP,facebook,no-resolve"
 
     # category-communication 未收录这两项。Talkatone 包含 cohere.com，让 AI 优先。
     lines[index_unique(lines, "ruleset=📹 Zoom,[]GEOSITE,zoom")] = (
@@ -276,12 +288,9 @@ def build(source: str) -> str:
     # Telegram 单列：category-communication 聚合本身包含 telegram，必须在聚合
     # 规则之前插入专用规则；同时把 GEOIP,telegram 也改指向 Telegram 组。
     idx = index_unique(lines, COMMUNICATION_RULE)
-    lines[idx:idx + 1] = [
+    lines[idx:idx] = [
         ";Telegram 单列分组，须先于即时通讯聚合匹配",
         TELEGRAM_GEOSITE_RULE,
-        COMMUNICATION_RULE,
-        # 在社交媒体之前明确匹配 Muse，兼容尚未收录它的 GeoSite 数据。
-        "ruleset=🤖 国外AI服务,[]DOMAIN-SUFFIX,muse.ai",
     ]
 
     # bing 交给 Ⓜ️ 微软服务：删除上游 🤖 Copilot 规则（组定义随 REMOVED_GROUPS 删除）。
@@ -331,6 +340,7 @@ def build(source: str) -> str:
                 # Telegram 单列分组紧随即时通讯组，便于单独切换出口。
                 output.append(adapt_selection(line))
                 output.append(TELEGRAM_GROUP_DEF)
+                output.append(META_GROUP_DEF)
                 continue
             else:
                 line = override_map.get(name, line)
@@ -338,6 +348,8 @@ def build(source: str) -> str:
         elif is_stale_rollback(line):
             # 上游为旧版去重配置保留的注释回退块仍引用已删除的地区组，一并清理。
             continue
+        elif line == ";社交媒体包括了 Twitter(X)/Facebook/Instagram 等海外主流社交媒体":
+            line = ";Twitter(X) 等其余海外社交媒体"
         elif line == ";GFW 及专用规则未命中的国外域名默认直连，可在策略组中切换代理":
             line = ";GFW 及专用规则未命中的国外域名按「🌍 国外域名」策略组的当前选择处理"
         output.append(line)
@@ -374,7 +386,7 @@ def build(source: str) -> str:
     for policy in ("♻️ 自动选择",):
         if not any(l.startswith(f"custom_proxy_group={policy}`url-test`") for l in output):
             raise RuntimeError(f"既有策略组丢失：{policy}")
-    for required in (TELEGRAM_GROUP, STREAMING_GROUP, BILIBILI_GROUP):
+    for required in (TELEGRAM_GROUP, STREAMING_GROUP, BILIBILI_GROUP, META_GROUP):
         if required not in valid:
             raise RuntimeError(f"个人分组缺失：{required}")
     if any(l.startswith("custom_proxy_group=") and is_removed_group(group_name(l)) for l in output):

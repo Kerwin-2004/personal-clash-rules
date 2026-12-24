@@ -1,4 +1,4 @@
-# 只保留 ChatGPT、Claude、Gemini 三个独立 AI 组；其余国外 AI 归「🤖 国外AI服务」。
+# ChatGPT、Claude、Gemini 单列。Meta 系由脚本优先分流，其他国外 AI 归「🤖 国外AI服务」。
 # 第一个选项为默认出口：🚀 手动选择。
 # `.*` 由 SubConverter 展开为订阅内真实节点，不使用国家策略组与家宽测速组。
 custom_proxy_group=🧠 Claude`select`[]🚀 手动选择`[]♻️ 自动选择`.*

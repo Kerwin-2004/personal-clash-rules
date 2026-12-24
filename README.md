@@ -6,13 +6,13 @@
 
 ## 功能
 
-- **AI 独立分流**：只把 ChatGPT、Claude、Gemini 单列成组，规则位于国外 AI 聚合规则之前；其余国外 AI（含 Copilot、Perplexity、Grok、Cursor、Windsurf、Poe 等）统一走上游 `🤖 国外AI服务` 组。
+- **AI 独立分流**　ChatGPT、Claude、Gemini 各自单列。Muse 和 Meta AI 走 `Ⓜ️ Meta`。Copilot、Perplexity、Grok、Cursor、Windsurf、Poe 等走 `🤖 国外AI服务`。
 - **AI 分组顺序**：`🤖 ChatGPT` → `🧠 Claude` → `✨ Gemini` → `🤖 国外AI服务`；新增个人 AI 组按 `custom/groups_extra.txt` 中的顺序紧随 ChatGPT。
 - **默认出口**：`🌍 国外域名` 和 `🐟 漏网之鱼` 默认选择 `🚀 手动选择`，`🔀 非标端口` 默认选择 `🐟 漏网之鱼`。这些设置由 `custom/groups_override.txt` 持续覆盖；客户端已记住的历史选择需要在客户端手动切换。
 - **Steam 商店代理**：`🎮 Steam` 默认选择 `🚀 手动选择`，避免商店直连不可用；靠前的国内游戏、Steam CDN 和游戏下载直连规则保持生效。已有客户端需检查已记住的组选择。
 - **国内 AI 直连**：使用 `GEOSITE,category-ai-cn`，不显示国内 AI 策略组。
-- **即时通讯**　Zoom、Talkatone、WhatsApp、Line 共用 `💬 即时通讯`。Telegram 和 Discord 保持独立。Talkatone 在国外 AI 之后匹配，避免把两类都收录的 `cohere.com` 分到通讯组。
-- **Muse AI**　[Meta Muse](https://muse.ai/) 的 `muse.ai` 及其子域名明确走 `🤖 国外AI服务`，优先于社交媒体。其他 [Meta AI 域名](https://github.com/v2fly/domain-list-community/blob/master/data/meta-ai) 由 `category-ai-!cn` 覆盖。
+- **即时通讯**　Zoom、Talkatone、Line 共用 `💬 即时通讯`。Telegram 和 Discord 保持独立。Talkatone 在国外 AI 之后匹配，避免把两类都收录的 `cohere.com` 分到通讯组。
+- **Meta 系**　`Ⓜ️ Meta` 默认跟随 `🚀 手动选择`，也可选自动选择或指定节点。[`GEOSITE,meta`](https://github.com/v2fly/domain-list-community/blob/master/data/meta) 覆盖 Facebook、Instagram、Threads、WhatsApp、Messenger、Oculus 和 Meta AI。域名规则优先于上游直连补充、即时通讯、社交媒体和国外 AI，并显式匹配 `muse.ai` 及其子域名。Facebook IP 也归此组。X 仍走 `🌐 社交媒体`。
 - **容器和开发者服务**　`🚀 GitHub` 优先匹配，包括 `ghcr.io`。其余 `category-container` 和 [`category-dev`](https://github.com/v2fly/domain-list-community/blob/master/data/category-dev) 走 `🌍 国外域名`，包括 Docker Hub、Quay、GitLab 和 PyPI。`category-dev` 已包含 `docker`。
 - **哔哩哔哩港澳台**　`📺 哔哩哔哩港澳台` 默认选择 `🎯 全球直连`。观看时在组内选择对应地区的实际节点。规则覆盖 [`bilibili@!cn`](https://github.com/v2fly/domain-list-community/blob/master/data/bilibili) 以及网页和 App 共用的播放接口，优先于上游对 `akamaized.net` 的直连规则。所选节点也会影响使用相同接口的普通请求和部分国际站域名。首页、直播页和常规视频 CDN 沿用原分流。
 - **流媒体合并**：奈飞、迪士尼、HBO、PrimeVideo、AppleTV+、Spotify 合并为 `🎥 流媒体` 组，规则位于 `🍎 苹果服务` 之前（`apple` 分类含 `apple-tvplus`）。YouTube、TikTok、Emby、Bahamut 保持独立。
@@ -80,7 +80,7 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 `custom/groups_extra.txt` 用于调整新增 AI 组的默认选项与顺序。`custom/rules_prepend.txt` 只放需要单列的 AI GeoSite 分类。个人设置在每次同步时重新应用。已取消的分组（国家/地区组、`🏠 家宽节点`、`🤖 Copilot`，以及已并入 `🎥 流媒体` 的上游影音组）不可覆盖。
 
-哔哩哔哩港澳台、Muse AI、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板已用满 64 条。
+哔哩哔哩港澳台、Meta 系、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板已用满 64 条。
 
 本地生成：
 
@@ -96,7 +96,7 @@ python3 scripts/update_rules.py --source-file upstream-full.ini --check
 
 ## 使用条件
 
-转换器和客户端的 GeoSite 数据包需要包含引用的分类。B 站接口规则需要转换器保留 [Mihomo 的 DOMAIN-REGEX](https://wiki.metacubex.one/config/rules/#domain-regex)。域名分流无法区分同一接口下的不同视频或地区版权。真实节点由订阅转换器展开。
+GeoSite 数据包需要包含 `meta` 等引用的分类。转换器需要保留 [Mihomo 的 OR 和 DOMAIN-REGEX 规则](https://wiki.metacubex.one/config/rules/)，分别用于 Meta 和 B 站接口。域名分流无法区分同一接口下的不同视频或地区版权。真实节点由订阅转换器展开。
 
 ## 来源与许可
 
