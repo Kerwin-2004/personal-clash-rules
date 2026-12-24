@@ -12,7 +12,8 @@
 - **Steam 商店代理**：`🎮 Steam` 默认选择 `🚀 手动选择`，避免商店直连不可用；靠前的国内游戏、Steam CDN 和游戏下载直连规则保持生效。已有客户端需检查已记住的组选择。
 - **国内 AI 直连**：使用 `GEOSITE,category-ai-cn`，不显示国内 AI 策略组。
 - **即时通讯**　Zoom、Talkatone、Line 共用 `💬 即时通讯`。Telegram 和 Discord 保持独立。Talkatone 在国外 AI 之后匹配，避免把两类都收录的 `cohere.com` 分到通讯组。
-- **Meta 系**　`Ⓜ️ Meta` 默认跟随 `🚀 手动选择`，也可选自动选择或指定节点。[`GEOSITE,meta`](https://github.com/v2fly/domain-list-community/blob/master/data/meta) 覆盖 Facebook、Instagram、Threads、WhatsApp、Messenger、Oculus 和 Meta AI。域名规则优先于上游直连补充、即时通讯、社交媒体和国外 AI，并显式匹配 `muse.ai` 及其子域名。Facebook IP 也归此组。X 仍走 `🌐 社交媒体`。
+- **Meta 系**　`Ⓜ️ Meta` 默认跟随 `🚀 手动选择`。如需让 Muse、登录接口和其他 Meta 服务共用固定出口，请在组内直接选择一个节点。[`GEOSITE,meta`](https://github.com/v2fly/domain-list-community/blob/master/data/meta) 覆盖 Facebook、Instagram、Threads、WhatsApp、Messenger、Oculus 和 Meta AI。域名规则优先于上游直连补充、即时通讯、社交媒体和国外 AI。Facebook IP 也归此组，X 仍走 `🌐 社交媒体`。
+- **Meta 域名补充**　对照 [MetaCubeX](https://github.com/MetaCubeX/meta-rules-dat/blob/meta/geo/geosite/classical/meta.yaml)、[NodeSeek 社区清单](https://www.nodeseek.com/post-1152168-1) 和 [VPSDance](https://github.com/VPSDance/ai-proxy-rules/blob/main/rules/clash/meta-ai.yaml)，显式匹配 `muse.ai`、`museai.com`、`ecto1.ai`、`ecto1usercontent.com`、`llamameta.net` 及其子域名，并精确匹配 `node.hatch.one`。主分类随客户端 GeoSite 数据更新，补充项由生成脚本维护。
 - **容器和开发者服务**　`🚀 GitHub` 优先匹配，包括 `ghcr.io`。其余 `category-container` 和 [`category-dev`](https://github.com/v2fly/domain-list-community/blob/master/data/category-dev) 走 `🌍 国外域名`，包括 Docker Hub、Quay、GitLab 和 PyPI。`category-dev` 已包含 `docker`。
 - **哔哩哔哩港澳台**　`📺 哔哩哔哩港澳台` 默认选择 `🎯 全球直连`。观看时在组内选择对应地区的实际节点。规则覆盖 [`bilibili@!cn`](https://github.com/v2fly/domain-list-community/blob/master/data/bilibili) 以及网页和 App 共用的播放接口，优先于上游对 `akamaized.net` 的直连规则。所选节点也会影响使用相同接口的普通请求和部分国际站域名。首页、直播页和常规视频 CDN 沿用原分流。
 - **流媒体合并**：奈飞、迪士尼、HBO、PrimeVideo、AppleTV+、Spotify 合并为 `🎥 流媒体` 组，规则位于 `🍎 苹果服务` 之前（`apple` 分类含 `apple-tvplus`）。YouTube、TikTok、Emby、Bahamut 保持独立。

@@ -45,8 +45,13 @@ META_GROUP = "Ⓜ️ Meta"
 META_GROUP_DEF = (
     f"custom_proxy_group={META_GROUP}`select`[]🚀 手动选择`[]♻️ 自动选择`.*"
 )
-# 兼容尚未将 muse.ai 收入 meta 的数据包，两项共用一个 ruleset。
-META_RULE = f"ruleset={META_GROUP},[]OR,((DOMAIN-SUFFIX,muse.ai),(GEOSITE,meta))"
+# 复用维护中的 meta 分类，补充 Muse 和 Llama 域名。共用一个 ruleset 保持 64 条上限。
+META_RULE = (
+    f"ruleset={META_GROUP},[]OR,((GEOSITE,meta),"
+    "(DOMAIN-SUFFIX,muse.ai),(DOMAIN-SUFFIX,museai.com),"
+    "(DOMAIN-SUFFIX,ecto1.ai),(DOMAIN-SUFFIX,ecto1usercontent.com),"
+    "(DOMAIN,node.hatch.one),(DOMAIN-SUFFIX,llamameta.net))"
+)
 FACEBOOK_IP_RULE = "ruleset=🌐 社交媒体,[]GEOIP,facebook,no-resolve"
 
 # Telegram 单列：category-communication 聚合本身包含 telegram，必须在其之前匹配。
