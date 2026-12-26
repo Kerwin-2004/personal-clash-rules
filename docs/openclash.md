@@ -11,12 +11,13 @@
 
 ## 解析出口与直连例外
 
-此钩子只处理 OpenClash，不能靠更新 INI 自动安装。要求存在 `🚀 手动选择`。监听端口、Fake-IP 模式和地址池由插件管理，不要只改运行 YAML。切换模式后清理客户端 DNS 缓存、重建旧连接。
+此钩子只处理 OpenClash，不能靠更新 INI 自动安装。要求存在 `🚀 手动选择`、`🤖 ChatGPT`、`🧠 Claude`、`✨ Gemini`（select）。监听端口、Fake-IP 模式和地址池由插件管理，不要只改运行 YAML。切换模式后清理客户端 DNS 缓存、重建旧连接。
 
 | 查询 | 解析方式 |
 | --- | --- |
 | 国内 `geosite:cn`、可选 `oc-cn-domain`、Steam 内容缓存 `+.steamcontent.com` | 直连阿里和腾讯 DoH，返回真实 IP |
 | DNS 引导、代理节点、直连 HTTP 节点提供器 | 使用 `223.6.6.6`、`1.12.12.12` 的 HTTPS `/dns-query`，避免节点解析依赖代理本身 |
+| `geosite:anthropic`、`anthropic.auth0.com`、`anthropic.com.cdn.cloudflare.net` | Cloudflare / Google DoH 通过 `🧠 Claude` |
 | VRChat 登录、API、长连接、Photon 调度 | Cloudflare / Google DoH 通过 `🎮 VRChat` |
 | VRChat 文件、地图、模型及资源 | 同一对海外 DoH 通过 `🎮 游戏平台` |
 | 其他能从域名判断的代理业务 | 按实际 YAML 中的 `GEOSITE`、`DOMAIN`、`DOMAIN-SUFFIX` 和简单 `OR` 选择对应组 |
@@ -25,6 +26,14 @@
 **直连业务与 DNS 分开选择。** 此网络直连境外 DoH 不通，苹果、微软、OneDrive、PT 和学术组的境外查询固定借用手动组，不改变业务直连选择。例外由脚本 `manual_dns` 指定，不会动态读取面板；其他分组改成直连前，若境外 DoH 不可达，也应加入例外。节点、订阅或内网如果依赖私有 DNS，请在安装前合并专用策略；钩子会替换原来的 `nameserver-policy`、节点解析及直连解析设置。国内引导不是匿名解析，解析商仍能看到被查询的名字。
 
 **Fake-IP 不等于每次都向上游发起 DNS 查询。** 客户端拿到占位地址后，代理还可以远端解析。仅有 IP、端口、正则或复合条件的规则不能完整映射为 DNS 策略。前置 `GEOIP,cn,no-resolve` 只处理已有真实 IP；不为未知域名额外触发解析。Tailscale 的控制与中继连接、Steam 内容下载保留直连，Steam 商店仍可选代理；MagicDNS 使用客户端的分割 DNS，不能把私有尾网域名交给公共 DNS。不要全局封锁 UDP 或 STUN 来代替浏览器 WebRTC 策略。
+
+## 手动选择与三个独立 AI 组的回落
+
+更新 INI 并重新转换订阅，再安装覆写。仅更新 INI 不会配置 DNS。覆写保留 `use` 和 `filter`，这四组都以 `REJECT` 为首项，只能直选节点。其他组仍可沿用原有策略。`empty-fallback` 仅处理整组为空，不能代替首项保护。
+
+分别检查这四组的已选节点，原本跟随手动组的 AI 业务需重新直选节点；没有有效历史选择时需手动选定。不要用生产节点做删除实验。在隔离配置中改名并刷新提供器，即使还有其他节点也应回到 `REJECT`。同名节点更换服务器仍需另行检查实际出口。
+
+`hcaptcha.com` 及其子域、`challenges.cloudflare.com` 沿用原有分流，不依赖 Claude 组。
 
 ## 同网段主路由绕过
 

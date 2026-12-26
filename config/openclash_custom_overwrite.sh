@@ -10,11 +10,18 @@ groups = config.fetch('proxy-groups')
 manual = groups.find { |group| group['name'] == '🚀 手动选择' }
 raise 'Missing personal template manual group' unless manual
 
-# This template exposes real nodes and the automatic group here. Never allow
-# an empty DNS exit group to silently fall back to DIRECT.
-manual['empty-fallback'] = 'REJECT'
 automatic = groups.find { |group| group['name'] == '♻️ 自动选择' }
 automatic['empty-fallback'] = 'REJECT' if automatic
+
+# Put REJECT first for missing selections; preserve dynamic provider references.
+nodes = Array(config['proxies']).reject { |node| node['type'] == 'direct' }.map { |node| node['name'] }
+[manual['name'], '🤖 ChatGPT', '🧠 Claude', '✨ Gemini'].each do |name|
+  group = groups.find { |item| item['name'] == name }
+  raise "Missing selector: #{name}" unless group && group['type'] == 'select'
+  group['proxies'] = ['REJECT'] + (Array(group['proxies']) & nodes)
+  group['empty-fallback'] = 'REJECT'
+  group['default-selected'] = 'REJECT'
+end
 
 dns = config['dns'] ||= {}
 dns['enable'] = true

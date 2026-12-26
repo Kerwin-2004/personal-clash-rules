@@ -8,6 +8,7 @@
 
 - **AI 分流**　Codex 随 ChatGPT，Claude Code 随 Claude，Gemini 独立，Muse 和 Meta AI 随 Meta。GitHub Copilot、Cursor、Windsurf、Kiro、OpenRouter、Perplexity、Poe、Grok、Manus、Hugging Face、Vercel AI Gateway 和 v0 共用 `🤖 国外AI服务`。
 - **AI 匹配边界**　对照 [VPSDance](https://github.com/VPSDance/ai-proxy-rules/tree/main/rules/clash)、[GitHub](https://docs.github.com/en/copilot/reference/allowlist-reference) 和 [Kiro](https://kiro.dev/docs/privacy-and-security/firewalls/) 补充专用主机。Grok 先于 X，Copilot 先于 GitHub。[Notion MCP](https://developers.notion.com/docs/get-started-with-mcp) 的 `mcp.notion.com` 走国外 AI。共用工作区域名的 AI 请求和普通文档无法按域名区分，同样保留 GitHub API、AWS、Vercel 托管和公共验证服务原有分流。
+- **首次启用请检查 `🚀 手动选择`、`🤖 ChatGPT`、`🧠 Claude`、`✨ Gemini`**：首项为 `REJECT`，其余为真实节点，不按国家或节点名筛选。没有有效历史选择时须自行选定节点，不会自动切到手动组、自动组或其他节点。这三个 AI 组不随手动组切换。其他业务组保留原有选项，选择自动组时仍会自动切换。节点同名但实际出口变化不在保护范围内。
 - **AI 分组顺序**：`🤖 ChatGPT` → `🧠 Claude` → `✨ Gemini` → `🤖 国外AI服务`；新增个人 AI 组按 `custom/groups_extra.txt` 中的顺序紧随 ChatGPT。
 - **默认出口**：`🌍 国外域名` 和 `🐟 漏网之鱼` 默认选择 `🚀 手动选择`，`🔀 非标端口` 默认选择 `🐟 漏网之鱼`。这些设置由 `custom/groups_override.txt` 持续覆盖；客户端已记住的历史选择需要在客户端手动切换。
 - **直连优先**　已知大陆 IP（不强制查 IP）、Tailscale 公共控制和中继域名、`steamcontent.com` 在专用业务规则前匹配。MagicDNS 仍交给客户端的 Tailscale。
@@ -49,13 +50,13 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 ## Clash Verge Rev：可选 Mihomo DNS 扩展
 
-1. 用上面的 INI 转换订阅，确认存在 `🚀 手动选择` 与 `♻️ 自动选择` 两组。把 [`config/mihomo-verge.js`](config/mihomo-verge.js) 粘贴到**该订阅**的扩展脚本，不要直接导入为订阅，也不要与另一套完整覆写脚本叠加。
-2. 关闭该订阅的客户端 DNS 覆写，否则 GUI 可能覆盖脚本。脚本不修改订阅节点、规则顺序、监听代理端口或 TUN 开关。DNS 只监听 `127.0.0.1:1053`，请勿开启局域网共享，除非确有需要。
-3. 海外默认 DNS 通过 `🚀 手动选择` 使用 DoH，两个节点组为空时回退到 `REJECT`。国内 GeoSite 白名单并行使用阿里与腾讯直连 DoH；局域网名字仍用系统解析。节点和直连节点提供器另有引导解析，避免启动时循环依赖。依赖私有解析的节点提供器需要保留相应的节点 DNS 或 hosts。
+1. 用上面的 INI 转换订阅，确认存在 手动、自动、ChatGPT、Claude 和 Gemini 五组。把 [`config/mihomo-verge.js`](config/mihomo-verge.js) 粘贴到**该订阅**的扩展脚本，不要直接导入为订阅，也不要与另一套完整覆写脚本叠加。
+2. 关闭该订阅的客户端 DNS 覆写，否则 GUI 可能覆盖脚本。脚本为手动组及上述三个 AI 组设置拒绝回落，不修改订阅节点、规则顺序、监听代理端口或 TUN 开关。DNS 只监听 `127.0.0.1:1053`，请勿开启局域网共享，除非确有需要。
+3. 海外 DoH 按域名规则选择对应组，Claude 核心域名及专属登录、CDN 主机使用 `🧠 Claude`。与 OpenClash 一样，苹果、微软、OneDrive、PT 和学术的海外解析及无专用策略的海外查询借用 `🚀 手动选择`。国内域名、Steam 内容、节点和直连订阅提供器使用直连 DoH；局域网名字仍用系统解析。扩展会替换已有节点 DNS，依赖私有解析时先合并专用策略或 hosts。
 4. 扩展启用 [HTTP、TLS 和 QUIC 域名嗅探](https://wiki.metacubex.one/config/sniff/)，在只有 IP 时尝试读取 Host 或 SNI。它不解密 HTTPS，不改写原目标地址，跳过常见内网地址。加密的握手信息可能无法识别。
 5. 仅开系统代理不会接管所有 Windows 流量。如需接管支持范围内的系统 DNS，在 GUI 启用 TUN、严格路由以及 TCP/UDP 53 劫持，然后重新测试。应用自带 DoH、局域网 DNS 以及绕过代理的流量不应视为已覆盖。
 
-已用 Clash Verge Rev 2.5.10 / Mihomo 1.19.33 验证。DNS 扩展和 INI 分开维护，定时同步不会覆盖扩展。扩展依赖 Mihomo 的 `private`、`cn`、`apple-cn`、`microsoft@cn` 与 `connectivity-check` GeoSite 分类。
+DNS 扩展和 INI 分开维护，定时同步不会覆盖扩展。除业务规则所用分类外，扩展还使用 `private`、`cn` 与 `connectivity-check`。更新后检查最终配置中 `geosite:anthropic` 先于 `geosite:category-ai-!cn`，两条 DoH 均以 `#🧠 Claude` 结尾。
 
 ## 自动更新
 
@@ -86,7 +87,7 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 在 `custom/groups_override.txt` 中添加完整的 `custom_proxy_group=` 行即可覆盖已有策略组。使用上游原名，例如 `📚 学术资源`；选择组的第一个选项为默认出口。
 
-`custom/groups_extra.txt` 用于调整新增 AI 组的默认选项与顺序。`custom/rules_prepend.txt` 用于单列的 AI 分类和专用主机。个人设置在每次同步时重新应用。已取消的分组（国家/地区组、`🏠 家宽节点`、`🤖 Copilot`，以及已并入 `🎥 流媒体` 的上游影音组）不可覆盖。
+`custom/groups_extra.txt` 用于调整新增 AI 组的默认选项与顺序，生成器会检查手动组及三个独立 AI 组的拒绝回落设置。`custom/rules_prepend.txt` 用于单列的 AI 分类和专用主机。个人设置在每次同步时重新应用。已取消的分组（国家/地区组、`🏠 家宽节点`、`🤖 Copilot`，以及已并入 `🎥 流媒体` 的上游影音组）不可覆盖。
 
 Meta 系、通讯及开发者服务归类等依赖匹配顺序的改写由 `scripts/update_rules.py` 完成。为兼容 `max_allowed_rulesets=64` 的后端，生成超过 64 条 `ruleset` 时脚本会停止并保留原配置。当前模板使用 64 条，新增前请先合并或移除旧条目。
 

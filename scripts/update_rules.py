@@ -456,6 +456,9 @@ def build(source: str) -> str:
     for policy in ("♻️ 自动选择",):
         if not any(l.startswith(f"custom_proxy_group={policy}`url-test`") for l in output):
             raise RuntimeError(f"既有策略组丢失：{policy}")
+    for policy in ("🚀 手动选择", "🤖 ChatGPT", "🧠 Claude", "✨ Gemini"):
+        if f"custom_proxy_group={policy}`select`[]REJECT`.*" not in output:
+            raise RuntimeError(f"{policy} 必须以 REJECT 为首项且只允许直选节点")
     for required in (TELEGRAM_GROUP, STREAMING_GROUP, META_GROUP, VRCHAT_GROUP):
         if required not in valid:
             raise RuntimeError(f"个人分组缺失：{required}")
