@@ -50,13 +50,17 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 ## Clash Verge Rev：可选 Mihomo DNS 扩展
 
-1. 用上面的 INI 转换订阅，确认存在 手动、自动、ChatGPT、Claude 和 Gemini 五组。把 [`config/mihomo-verge.js`](config/mihomo-verge.js) 粘贴到**该订阅**的扩展脚本，不要直接导入为订阅，也不要与另一套完整覆写脚本叠加。
-2. 关闭该订阅的客户端 DNS 覆写，否则 GUI 可能覆盖脚本。脚本为手动组及上述三个 AI 组设置拒绝回落，不修改订阅节点、规则顺序、监听代理端口或 TUN 开关。DNS 只监听 `127.0.0.1:1053`，请勿开启局域网共享，除非确有需要。
+1. 用上面的 INI 转换订阅，确认存在 手动、自动、ChatGPT、Claude 和 Gemini 五组。可将 [`config/mihomo-verge.js`](config/mihomo-verge.js) **安装一次到全局扩展脚本**，或只装在单个订阅中，二选一。只对含四个重点组且有 `GEOSITE,category-ai-!cn,🤖 国外AI服务` 的配置应用。新订阅沿用同一模板即可，不用手排 YAML。已有脚本请先备份并合并；单订阅覆写在全局脚本后执行，可能覆盖结果。不要直接作为订阅导入。
+2. 关闭该订阅的客户端 DNS 覆写，否则 GUI 可能覆盖脚本。脚本为手动组及上述三个 AI 组设置拒绝回落，保留原业务规则相对顺序、监听代理端口和 TUN 开关。为防冷启动时下载依赖尚无节点的手动组，未指定下载代理的 HTTPS 节点集合默认经 DIRECT 拉取（提供方可见直连出口）；指定过代理的保持不变。DNS 只监听 `127.0.0.1:1053`，请勿开启局域网共享，除非确有需要。
 3. 海外 DoH 按域名规则选择对应组，Claude 核心域名及专属登录、CDN 主机使用 `🧠 Claude`。与 OpenClash 一样，苹果、微软、OneDrive、PT 和学术的海外解析及无专用策略的海外查询借用 `🚀 手动选择`。国内域名、Steam 内容、节点和直连订阅提供器使用直连 DoH；局域网名字仍用系统解析。扩展会替换已有节点 DNS，依赖私有解析时先合并专用策略或 hosts。
 4. 扩展启用 [HTTP、TLS 和 QUIC 域名嗅探](https://wiki.metacubex.one/config/sniff/)，在只有 IP 时尝试读取 Host 或 SNI。它不解密 HTTPS，不改写原目标地址，跳过常见内网地址。加密的握手信息可能无法识别。
 5. 仅开系统代理不会接管所有 Windows 流量。如需接管支持范围内的系统 DNS，在 GUI 启用 TUN、严格路由以及 TCP/UDP 53 劫持，然后重新测试。应用自带 DoH、局域网 DNS 以及绕过代理的流量不应视为已覆盖。
 
-DNS 扩展和 INI 分开维护，定时同步不会覆盖扩展。除业务规则所用分类外，扩展还使用 `private`、`cn` 与 `connectivity-check`。更新后检查最终配置中 `geosite:anthropic` 先于 `geosite:category-ai-!cn`，两条 DoH 均以 `#🧠 Claude` 结尾。
+6. Windows 上前置两条进程直连：`GuGuai.exe` 和 `guguaiwebhelper.exe`。只处理本机内核能识别的进程，不放行整段云服务器、公共端口或 VRChat。旁路由不能按 Windows 进程名分流。
+
+Verge 2.6.0 的脚本处理可能重排映射键。扩展按业务顺序生成 `rule-set:verge-dns-00001` 等定长编号键，指向内联 classical 规则集，不额外下载。仅合并相邻且上游相同的条目。保留 `verge-dns-` 前缀给脚本使用。除业务分类外还依赖 `private`、`cn` 与 `connectivity-check`。用 `node scripts/test-verge.js` 模拟排序；复测时还要查实际连接，确认 ChatGPT、Claude、Gemini 的网页和各自 DoH 同组，而非国外 AI 聚合。
+
+INI 自动更新不会更新本地 JS 的副本。仅更新 INI 不会安装 DNS 扩展。
 
 ## 自动更新
 
