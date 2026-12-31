@@ -145,7 +145,6 @@ REMOVED_GROUPS = {
     *UPSTREAM_AI_GROUPS,
 }
 FINAL_ANCHOR = "ruleset=🐟 漏网之鱼,[]FINAL"
-GROUP_CLOSE_ANCHOR = ";设置分组标志位"
 GROUP_PATTERN = re.compile(r"^custom_proxy_group=([^`]+)`")
 
 
@@ -222,7 +221,7 @@ def build(source: str) -> str:
     if sum(x.startswith("custom_proxy_group=") for x in lines) < 45:
         raise RuntimeError("上游 Full 模板策略组数量异常")
     for anchor in (AI_ANCHOR, DOMESTIC_AI, ACADEMIC_RULE, FINAL_ANCHOR,
-                   GROUP_CLOSE_ANCHOR, "enable_rule_generator=true", "overwrite_original_rules=true"):
+                   "enable_rule_generator=true", "overwrite_original_rules=true"):
         index_unique(lines, anchor)
 
     ai_rules = load_custom("rules_prepend.txt", "ruleset=")
