@@ -15,7 +15,9 @@
 
 | 查询 | 解析方式 |
 | --- | --- |
-| 国内 `geosite:cn`、可选 `oc-cn-domain`、Steam 内容缓存 `+.steamcontent.com` | 直连阿里和腾讯 DoH，返回真实 IP |
+| 国内 `geosite:cn` 兜底 | 并发查询 `223.6.6.6`、`119.29.29.29` 的 UDP 53 和阿里、腾讯直连 DoH，采用先返回的有效响应 |
+| 可选 `oc-cn-domain`、Steam 内容缓存 `+.steamcontent.com`、无条件直连域名规则 | 直连阿里和腾讯 DoH |
+| 苹果、微软、OneDrive、PT、学术 | 阿里和腾讯 DoH 通过各自业务组，Apple TV+ 仍按前置流媒体规则 |
 | DNS 引导、代理节点、直连 HTTP 节点提供器 | 使用 `223.6.6.6`、`1.12.12.12` 的 HTTPS `/dns-query`，避免节点解析依赖代理本身 |
 | `geosite:anthropic`、`anthropic.auth0.com`、`anthropic.com.cdn.cloudflare.net` | Cloudflare / Google DoH 通过 `🧠 Claude` |
 | VRChat 登录、API、长连接、Photon 调度 | Cloudflare / Google DoH 通过 `🎮 VRChat` |
@@ -23,7 +25,9 @@
 | 其他能从域名判断的代理业务 | 按实际 YAML 中的 `GEOSITE`、`DOMAIN`、`DOMAIN-SUFFIX` 和简单 `OR` 选择对应组 |
 | 无专用策略的海外查询 | `1.1.1.1`、`8.8.8.8` 的 HTTPS `/dns-query` 经 `🚀 手动选择` |
 
-**直连业务与 DNS 分开选择。** 此网络直连境外 DoH 不通，苹果、微软、OneDrive、PT 和学术组的境外查询固定借用手动组，不改变业务直连选择。例外由脚本 `manual_dns` 指定，不会动态读取面板；其他分组改成直连前，若境外 DoH 不可达，也应加入例外。节点、订阅或内网如果依赖私有 DNS，请在安装前合并专用策略；钩子会替换原来的 `nameserver-policy`、节点解析及直连解析设置。国内引导不是匿名解析，解析商仍能看到被查询的名字。
+**直连与代理分开解析。** `direct-nameserver` 使用阿里、腾讯直连 DoH，`direct-nameserver-follow-policy: false`，避免 DIRECT 拨号时借用手动组拿到远端 CDN。独立 DNS 查询仍按 `nameserver-policy`，五个业务组改变节点时，DoH 的出口跟随组，解析商不变。未命中专用策略的海外域名仍经手动组。已有真实 IP、缓存或应用自带 DNS 时不能保证重新解析。依赖私有 DNS 的网络应先合并专用策略或 hosts。
+
+**普通 DNS 的边界。** 只有国内兜底增加普通 DNS，UDP 截断时可能重试 TCP 53；普通查询可被链路观察或修改，并非 DoH 失败才启用。仅需加密解析时把 `domestic` 改成原来的直连 DoH 列表。脚本不修改防火墙：已有外发 53 拒绝规则时，若要使用普通 DNS，按内核实际运行身份和两个目标 IP 限定放行，不要开放客户端转发、其他目的地址或 853。备用 dnsproxy 由路由器单独管理，此钩子不改变 OpenClash 关闭后的解析。
 
 **Fake-IP 不等于每次都向上游发起 DNS 查询。** 客户端拿到占位地址后，代理还可以远端解析。仅有 IP、端口、正则或复合条件的规则不能完整映射为 DNS 策略。前置 `GEOIP,cn,no-resolve` 只处理已有真实 IP；不为未知域名额外触发解析。Tailscale 的控制与中继连接、Steam 内容下载保留直连，Steam 商店仍可选代理；MagicDNS 使用客户端的分割 DNS，不能把私有尾网域名交给公共 DNS。不要全局封锁 UDP 或 STUN 来代替浏览器 WebRTC 策略。
 
@@ -48,7 +52,7 @@
 
 从被代理客户端查询同一个海外域名，分别指定旁路由、公网 `8.8.8.8` 和同网段主路由。Fake-IP 模式下，前两者通常返回相同的 `198.18.0.0/16` 地址，表明这两个测试路径被接管；如果主路由返回真实公网地址，说明该路径绕过。Fake-IP 响应只证明查询被接管，不证明后续上游 DNS 一定走代理。
 
-再对测试域名发送 TXT 查询，检查返回码（无 TXT 记录也可能正常），同时查看 Mihomo 连接记录或抓包：海外上游 DNS 应为到指定代理组的 HTTPS；国内业务域名应通过直连 HTTPS 解析。区分业务域名与节点/DNS 服务器引导查询，不要把国内域名使用国内解析器自动判断成泄露。公共测试站显示的解析器地区也不能单独证明路径，尤其是 Anycast DNS。
+再对测试域名发送 TXT 查询，检查返回码（无 TXT 记录也可能正常），同时查看 Mihomo 连接记录或抓包：海外上游 DNS 应为到指定代理组的 HTTPS；国内兜底查询应只出现到配置地址的普通 DNS 和直连 DoH。测试代理域名时，结合防火墙计数以及各组 DoH 连接核对，注意排除后台流量。区分业务域名与节点/DNS 服务器引导查询，不要把国内域名使用国内解析器自动判断成泄露。公共测试站显示的解析器地区也不能单独证明路径，尤其是 Anycast DNS。
 
 检查 `mtalk.google.com` 是否命中 `📢 谷歌FCM`，`clientservices.googleapis.com` 是否命中 `🇬 谷歌服务`；ChatGPT、Claude、Gemini 则命中各自的组。如果仍命中 `Custom_Proxy_Domain`，先检查是否更新了转换结果。如果命中更早的本地规则，要在 OpenClash 本地自定义规则中修改，仓库 INI 无法覆盖插件另行前置的规则。
 

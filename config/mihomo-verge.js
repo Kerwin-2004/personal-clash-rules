@@ -31,6 +31,8 @@ function main(config) {
   // 引导解析只依赖 IP，避免先解析 DoH 主机或等待代理节点就绪。
   const bootstrap = ['https://223.6.6.6/dns-query', 'https://1.12.12.12/dns-query'];
   const directBootstrap = bootstrap.map(server => server + '#DIRECT');
+  // Only the domestic catch-all races plaintext DNS against DoH, never proxy/bootstrap lookups.
+  const domestic = ['udp://223.6.6.6:53#DIRECT', 'udp://119.29.29.29:53#DIRECT', ...directBootstrap];
   const overseas = ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query'];
   const foreign = name => overseas.map(server => server + '#' + name);
   const local = 'geosite:private';
@@ -39,7 +41,6 @@ function main(config) {
     '+.lan': 'system',
     '+.local': 'system',
     '+.home.arpa': 'system',
-    'geosite:cn': directBootstrap,
     '+.steamcontent.com': directBootstrap,
   };
   // A DIRECT node provider may need to refresh before any proxy is available.
@@ -58,22 +59,29 @@ function main(config) {
   }
 
   // Match OpenClash: only unconditional domain predicates can be mirrored in DNS.
-  const manualDns = new Set(['🍎 苹果服务', 'Ⓜ️ 微软服务', '💾 OneDrive', '⏬ PT站点', '📚 学术资源']);
+  const localDns = new Set(['🍎 苹果服务', 'Ⓜ️ 微软服务', '💾 OneDrive', '⏬ PT站点', '📚 学术资源']);
   const names = new Set(groups.map(group => group.name));
   const prefixes = { DOMAIN: '', 'DOMAIN-SUFFIX': '+.', GEOSITE: 'geosite:' };
   for (const rule of config.rules || []) {
     const split = rule.lastIndexOf(',');
     const group = rule.slice(split + 1);
     const expr = rule.slice(0, split);
-    if (!names.has(group) || group === '🎯 全球直连') continue;
+    const isDirect = group === 'DIRECT' || group === '🎯 全球直连';
+    if (!isDirect && !names.has(group)) continue;
     if (!/^(DOMAIN|DOMAIN-SUFFIX|GEOSITE|OR),/.test(expr) || /\((AND|NOT),/.test(expr)) continue;
     const match = /(?:^|\()(DOMAIN|DOMAIN-SUFFIX|GEOSITE),([^,()]+)/g;
     let part;
     while ((part = match.exec(expr)) !== null) {
       const key = prefixes[part[1]] + part[2].toLowerCase();
-      if (!policy[key]) policy[key] = foreign(manualDns.has(group) ? manual.name : group);
+      if (policy[key]) continue;
+      if (key === 'geosite:cn' && isDirect) policy[key] = domestic;
+      else if (isDirect) policy[key] = directBootstrap;
+      else if (localDns.has(group)) policy[key] = bootstrap.map(server => server + '#' + group);
+      else policy[key] = foreign(group);
     }
   }
+
+  if (!policy['geosite:cn']) policy['geosite:cn'] = domestic;
 
   config.dns = {
     enable: true,
@@ -92,6 +100,9 @@ function main(config) {
       '+.msftconnecttest.com', '+.msftncsi.com', 'localhost.ptlogin2.qq.com', ...providerHosts],
     'default-nameserver': bootstrap,
     'proxy-server-nameserver': directBootstrap,
+    // Resolve actual DIRECT connections locally, even after switching a selector.
+    'direct-nameserver': directBootstrap,
+    'direct-nameserver-follow-policy': false,
     'nameserver-policy': orderedPolicy(config, policy),
     nameserver: foreign(manual.name),
   };

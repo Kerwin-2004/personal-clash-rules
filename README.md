@@ -44,7 +44,7 @@ https://raw.githubusercontent.com/Kerwin-2004/personal-clash-rules/main/config/C
 
 ## OpenClash：DNS 持久覆写与旁路由检查
 
-[`config/openclash_custom_overwrite.sh`](config/openclash_custom_overwrite.sh) 是 OpenClash 的最终配置覆写钩子，适用于本仓库模板。使用方法与检查步骤见 [OpenClash DNS 与分流检查](docs/openclash.md)。请在 OpenClash 中启用 Fake-IP 和绕过中国大陆 IP。脚本从业务规则提取分组 DoH 策略，境外默认解析经 `🚀 手动选择`，国内、节点引导和 Steam 内容 CDN 走直连 DoH。它替换旧的节点 DNS 策略并移除明文 fallback，保留插件监听端口、Fake-IP 排除项与 IPv6 设置。
+[`config/openclash_custom_overwrite.sh`](config/openclash_custom_overwrite.sh) 是 OpenClash 的最终配置覆写钩子，适用于本仓库模板。使用方法与检查步骤见 [OpenClash DNS 与分流检查](docs/openclash.md)。请在 OpenClash 中启用 Fake-IP 和绕过中国大陆 IP。脚本从业务规则提取分组 DoH 策略，境外默认解析经 `🚀 手动选择`，国内 `geosite:cn` 兜底并发使用普通 DNS 与直连 DoH；实际 DIRECT 拨号、节点引导和 Steam 内容 CDN 使用直连 DoH。它替换旧的节点 DNS 策略并移除明文 fallback，保留插件监听端口、Fake-IP 排除项与 IPv6 设置。
 
 INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网段主路由。更新订阅后还需安装/合并这个钩子并检查客户端网络设置。已有同名钩子应先备份并合并；最终覆写的 DNS 策略优先于插件页面显示的 DNS 开关。私有域名的自定义 nameserver-policy 如有需要也须合并。
 
@@ -52,7 +52,7 @@ INI 只控制分流规则，不能控制路由器 DNS、客户端 DNS 或同网�
 
 1. 用上面的 INI 转换订阅，确认存在 手动、自动、ChatGPT、Claude 和 Gemini 五组。可将 [`config/mihomo-verge.js`](config/mihomo-verge.js) **安装一次到全局扩展脚本**，或只装在单个订阅中，二选一。只对含四个重点组且有 `GEOSITE,category-ai-!cn,🤖 国外AI服务` 的配置应用。新订阅沿用同一模板即可，不用手排 YAML。已有脚本请先备份并合并；单订阅覆写在全局脚本后执行，可能覆盖结果。不要直接作为订阅导入。
 2. 关闭该订阅的客户端 DNS 覆写，否则 GUI 可能覆盖脚本。脚本为手动组及上述三个 AI 组设置拒绝回落，保留原业务规则相对顺序、监听代理端口和 TUN 开关。为防冷启动时下载依赖尚无节点的手动组，未指定下载代理的 HTTPS 节点集合默认经 DIRECT 拉取（提供方可见直连出口）；指定过代理的保持不变。DNS 只监听 `127.0.0.1:1053`，请勿开启局域网共享，除非确有需要。
-3. 海外 DoH 按域名规则选择对应组，Claude 核心域名及专属登录、CDN 主机使用 `🧠 Claude`。与 OpenClash 一样，苹果、微软、OneDrive、PT 和学术的海外解析及无专用策略的海外查询借用 `🚀 手动选择`。国内域名、Steam 内容、节点和直连订阅提供器使用直连 DoH；局域网名字仍用系统解析。扩展会替换已有节点 DNS，依赖私有解析时先合并专用策略或 hosts。
+3. 海外 DoH 按域名规则选择对应组，Claude 核心域名及专属登录、CDN 主机使用 `🧠 Claude`。苹果、微软、OneDrive、PT 和学术的 DNS 通过各自组访问阿里和腾讯 DoH；实际 DIRECT 拨号单独走直连 DoH。`geosite:cn` 兜底才额外并发查询普通 DNS（`223.6.6.6`、`119.29.29.29` 的 UDP 53，明文可见），不是全局备用。节点、直连订阅提供器使用直连 DoH；局域网名字仍用系统解析。扩展会替换已有节点 DNS，依赖私有解析时先合并专用策略或 hosts。
 4. 扩展启用 [HTTP、TLS 和 QUIC 域名嗅探](https://wiki.metacubex.one/config/sniff/)，在只有 IP 时尝试读取 Host 或 SNI。它不解密 HTTPS，不改写原目标地址，跳过常见内网地址。加密的握手信息可能无法识别。
 5. 仅开系统代理不会接管所有 Windows 流量。如需接管支持范围内的系统 DNS，在 GUI 启用 TUN、严格路由以及 TCP/UDP 53 劫持，然后重新测试。应用自带 DoH、局域网 DNS 以及绕过代理的流量不应视为已覆盖。
 
